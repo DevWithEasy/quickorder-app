@@ -1,0 +1,152 @@
+<resources>
+    <string name="app_name">QuickOrder</string>
+    <string name="step1_ready_title">QuickOrder Setup Complete</string>
+    <string name="step1_ready_subtitle">Step 1 networking, models, permissions, and preferences are ready.</string>
+
+    <!-- Step 2: Login & QR Code Connection Strings -->
+    <string name="login_badge_text">WOOCOMMERCE + STEADFAST</string>
+    <string name="login_welcome_title">QuickOrder</string>
+    <string name="login_add_another_title">Add another store to manage orders and\ndispatch to Steadfast in one tap.</string>
+    <string name="login_welcome_subtitle">Connect your store to manage orders and\ndispatch to Steadfast in one tap.</string>
+    <string name="login_qr_plugin_hint">WordPress Admin  →  Order App Plugin</string>
+    <string name="btn_scan_qr">Scan QR Code to Connect</string>
+    <string name="qr_scanner_prompt">Align the WordPress Plugin QR Code inside the frame</string>
+    <string name="status_verifying_store">Verifying store connection…</string>
+    <string name="login_manual_divider">OR</string>
+    <string name="manual_card_title">Connect Manually</string>
+    <string name="manual_card_subtitle">Enter your store URL and plugin secret key</string>
+    <string name="label_site_url">Store URL</string>
+    <string name="hint_site_url">https://myshop.com</string>
+    <string name="label_secret_key">Plugin Secret Key</string>
+    <string name="hint_secret_key">X-Secret-Key</string>
+    <string name="btn_connect_manual">Verify &amp; Connect Store</string>
+    <string name="trust_secure">Secure</string>
+    <string name="trust_secure_sub">Your data is safe</string>
+    <string name="trust_live_sync">Live Sync</string>
+    <string name="trust_live_sync_sub">Real-time order sync</string>
+    <string name="trust_one_tap">1-tap Dispatch</string>
+    <string name="trust_one_tap_sub">Send to Steadfast instantly</string>
+    <string name="error_camera_permission_denied">Camera permission is required to scan the QR code. You can also connect manually below.</string>
+    <string name="error_invalid_qr_json">Invalid QR code format. Expected JSON: {\"url\":\"https://…\",\"key\":\"sk_…\"}</string>
+    <string name="error_empty_manual_fields">Please enter both your Store URL and Plugin Secret Key.</string>
+
+    <!-- Step 3: Main Dashboard & Multi-Website Order List Strings -->
+    <string name="menu_add_new_website">+ Add Another Website</string>
+    <string name="menu_manage_websites">Manage Connected Websites</string>
+    <string name="menu_notification_settings">Alert &amp; Notification Settings</string>
+    <string name="menu_refresh_orders">Refresh Orders</string>
+    <string name="menu_disconnect_qr">Disconnect All Websites</string>
+    <string name="chip_all_websites">All Websites (%1$d)</string>
+    <string name="chip_add_website">+ Add Site</string>
+    <string name="summary_total">Total</string>
+    <string name="summary_processing">Processing</string>
+    <string name="summary_on_hold">On-Hold</string>
+    <string name="summary_completed_cancelled">Done</string>
+    <string name="hint_search_orders">Search order (ID, customer, phone…)</string>
+    <string name="chip_all_orders">Orders</string>
+    <string name="filter_button_desc">Filter and sort orders</string>
+    <string name="empty_orders_title">No Matching Orders Found</string>
+    <string name="empty_orders_subtitle">Pull down to refresh or adjust your website, search, and status filter.</string>
+    <string name="dialog_disconnect_title">Disconnect All Websites?</string>
+    <string name="dialog_disconnect_message">This will remove all connected WordPress websites from QuickOrder.</string>
+    <string name="action_disconnect_confirm">Disconnect All</string>
+    <string name="action_cancel">Cancel</string>
+
+    <!-- Step 4: Order Details, Edit Order, Call/WhatsApp & 1-Click Steadfast Strings -->
+    <string name="detail_section_quick_actions">Quick Customer Actions</string>
+    <string name="btn_call_customer">Call</string>
+    <string name="btn_whatsapp_customer">WhatsApp</string>
+    <string name="btn_copy_info">Copy Info</string>
+    <string name="detail_section_ordered_items">Ordered Items</string>
+    <string name="detail_section_edit_order">Edit Order &amp; Status</string>
+    <string name="hint_customer_name">Customer Name</string>
+    <string name="hint_customer_phone">Phone Number</string>
+    <string name="hint_customer_address">Delivery Address</string>
+    <string name="hint_order_total">Total Amount (TK)</string>
+    <string name="hint_order_note">Delivery Note / Instructions</string>
+    <string name="label_order_status">Order Status</string>
+    <string name="btn_save_changes">Save Changes</string>
+    <string name="status_saving_order">Saving order changes…</string>
+    <string name="detail_section_steadfast">Steadfast Courier Booking</string>
+    <string name="steadfast_prompt_subtitle">Book this order directly to Steadfast Courier with 1 click.</string>
+    <string name="btn_send_steadfast">Send to Steadfast Courier</string>
+    <string name="status_sending_steadfast">Sending order to Steadfast Courier…</string>
+    <string name="steadfast_booked_title">Booked with Steadfast Courier</string>
+    <string name="btn_copy_steadfast_info">Copy Consignment &amp; Tracking</string>
+
+    <!-- Step 5 & Full-Screen Alert Customization Strings -->
+    <string name="channel_monitor_name">24/7 Multi-Site Order Monitor</string>
+    <string name="channel_monitor_desc">Keeps QuickOrder connected in the background to check all your WooCommerce websites for new orders.</string>
+    <string name="channel_new_order_name">New WooCommerce Order Alerts</string>
+    <string name="channel_new_order_desc">High-priority sound &amp; full-screen alerts whenever a new WooCommerce order arrives on any connected website.</string>
+    <string name="monitor_notification_title">QuickOrder 24/7 Multi-Site Monitor</string>
+    <string name="monitor_notification_body">Checking %1$s for new orders every %2$d seconds…</string>
+
+    <!-- Notification Settings Screen -->
+    <string name="settings_title">Alert &amp; Notification Settings</string>
+    <string name="settings_subtitle">Customize Full-Screen Order Notification, Sound &amp; Polling</string>
+    <string name="settings_fullscreen_title">Full-Screen Incoming Order Alert</string>
+    <string name="settings_fullscreen_desc">Wake up screen &amp; show a full-screen order notification popup with View Order and Close buttons</string>
+    <string name="settings_loop_sound_title">Repeat Sound Until Closed</string>
+    <string name="settings_loop_sound_desc">Optional: keep repeating the tone until you tap View Order or Close (Off by default)</string>
+    <string name="settings_vibration_title">Vibrate on New Order</string>
+    <string name="settings_vibration_desc">Short notification vibration when a new order arrives</string>
+    <string name="settings_sound_type_title">Notification Sound Tone</string>
+    <string name="sound_option_notification">Standard Notification Sound (Default)</string>
+    <string name="sound_option_ringtone">Phone Ringtone</string>
+    <string name="sound_option_alarm">Loud Alarm Tone</string>
+    <string name="settings_poll_interval_title">Background Check Interval</string>
+    <string name="btn_test_fullscreen_alert">Preview Full-Screen Popup Now</string>
+    <string name="btn_test_delayed_alert">Test in 5s (Lock Screen / Home Test)</string>
+    <string name="btn_grant_fullscreen_permission">Allow Full-Screen Lockscreen (Screen OFF)</string>
+    <string name="btn_grant_overlay_permission">Allow Display Over Apps (Screen ON)</string>
+    <string name="status_permissions_all_ready">✓ Screen ON &amp; Screen OFF Full-Screen Permissions Active</string>
+    <string name="status_permissions_needed">Enable permissions below so Full-Screen Alert pops up whether Screen is ON or OFF</string>
+
+    <!-- Full-Screen Alert Screen -->
+    <string name="fullscreen_badge_new_order">NEW WOOCOMMERCE ORDER</string>
+    <string name="btn_accept_view_order">View Order</string>
+    <string name="btn_dismiss_alert">Close</string>
+
+    <!-- Background Monitor Pause & Night Sleep Mode -->
+    <string name="settings_bg_monitor_title">Background Order Check</string>
+    <string name="settings_bg_monitor_desc">Keep active to auto-check orders in background. Turn off before sleeping to stop all background alerts.</string>
+    <string name="settings_sleep_schedule_title">Night Sleep Schedule (Auto-Pause)</string>
+    <string name="settings_sleep_schedule_desc">Automatically pause background checks &amp; alerts during your sleep hours</string>
+    <string name="label_sleep_start">Sleep Start</string>
+    <string name="label_sleep_end">Wake Up</string>
+    <string name="action_pause_monitor">Pause Background Check</string>
+    <string name="action_resume_monitor">Resume Background Check</string>
+    <string name="monitor_paused_title">QuickOrder Monitor Paused</string>
+    <string name="monitor_paused_sleep_body">Night Sleep Mode active — resumes automatically at %1$s</string>
+    <string name="btn_notif_pause_now">Turn Off Now</string>
+
+    <!-- Sales & Order Analytics Board -->
+    <string name="menu_analytics_board">Sales &amp; Order Analytics</string>
+    <string name="analytics_title">Sales &amp; Order Analytics</string>
+    <string name="analytics_period_today_upper">TODAY</string>
+    <string name="analytics_period_7d_upper">LAST 7 DAYS</string>
+    <string name="analytics_period_30d_upper">LAST 30 DAYS</string>
+    <string name="analytics_avg_order_upper">AVG ORDER (30D)</string>
+    <string name="analytics_chart_title">Last 7 Days Trend</string>
+    <string name="analytics_breakdown_title">Order Status Breakdown</string>
+    <string name="analytics_top_products_title">Top Selling Products</string>
+
+    <!-- Order Item Editing & Store Product Price Manager -->
+    <string name="btn_edit_items">Edit Items</string>
+    <string name="btn_add_product_to_order">+ Add Product from Store</string>
+    <string name="btn_save_order_items">Save Items &amp; Price</string>
+    <string name="menu_products_prices">Products &amp; Price Manager</string>
+    <string name="products_title">Products &amp; Prices</string>
+    <string name="hint_search_products">Search product name or SKU…</string>
+
+    <!-- Professional Navigation Shell & Connected Stores -->
+    <string name="nav_orders">Orders</string>
+    <string name="nav_analytics">Analytics</string>
+    <string name="nav_products">Products</string>
+    <string name="nav_stores">Stores</string>
+    <string name="stores_title">Connected Stores</string>
+    <string name="drawer_section_controls">Monitoring &amp; Alerts</string>
+    <string name="drawer_section_stores">Store Management</string>
+    <string name="drawer_open_desc">Open navigation menu</string>
+</resources>

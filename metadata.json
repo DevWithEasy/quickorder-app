@@ -1,0 +1,6 @@
+{
+  "name": "QuickOrder",
+  "description": "WooCommerce Order Manager & Steadfast Courier Companion App",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

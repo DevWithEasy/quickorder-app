@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Network & Connectivity -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- QR Code Scanning -->
+    <uses-permission android:name="android.permission.CAMERA" />
+
+    <!-- 24/7 Background Order Monitoring, Full-Screen Alerts & Notifications -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!-- Camera is optional so devices without rear cameras can still install -->
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+
+    <!-- Package visibility for Call & WhatsApp quick actions (Android 11+) -->
+    <queries>
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+        <intent>
+            <action android:name="android.intent.action.DIAL" />
+            <data android:scheme="tel" />
+        </intent>
+    </queries>
+
+    <application
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.OrderFlow"
+        android:usesCleartextTraffic="true">
+
+        <!-- Step 2: LoginActivity is the MAIN LAUNCHER entry point -->
+        <activity
+            android:name=".LoginActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.OrderFlow"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Step 3: MainActivity (Dashboard & Order List) -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.OrderFlow" />
+
+        <!-- Step 4: OrderDetailActivity (Edit Order, Call/WhatsApp & 1-Click Steadfast) -->
+        <activity
+            android:name=".OrderDetailActivity"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.OrderFlow"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Alert & Notification Settings Screen -->
+        <activity
+            android:name=".NotificationSettingsActivity"
+            android:exported="false"
+            android:label="@string/settings_title"
+            android:theme="@style/Theme.OrderFlow" />
+
+        <!-- Sales & Order Analytics Board Screen -->
+        <activity
+            android:name=".AnalyticsActivity"
+            android:exported="false"
+            android:label="@string/analytics_title"
+            android:theme="@style/Theme.OrderFlow" />
+
+        <!-- Store Products & Price Manager Screen -->
+        <activity
+            android:name=".ProductsActivity"
+            android:exported="false"
+            android:label="@string/products_title"
+            android:theme="@style/Theme.OrderFlow"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Full-Screen Incoming Order Alert Screen (Wakes up over lockscreen & shows over apps) -->
+        <activity
+            android:name=".FullscreenOrderAlertActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:showOnLockScreen="true"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.OrderFlow"
+            android:turnScreenOn="true" />
+
+        <!-- Step 5: 24/7 Background Order Monitor Foreground Service -->
+        <service
+            android:name=".service.OrderMonitorService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <!-- Orientation override for ZXing QR Scanner CaptureActivity -->
+        <activity
+            android:name="com.journeyapps.barcodescanner.CaptureActivity"
+            android:screenOrientation="fullSensor"
+            tools:replace="android:screenOrientation" />
+
+    </application>
+
+</manifest>

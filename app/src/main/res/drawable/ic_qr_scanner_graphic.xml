@@ -1,0 +1,93 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="92dp"
+    android:height="92dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+
+    <!-- Subtle mint glow behind laser -->
+    <path
+        android:fillColor="#2610B981"
+        android:pathData="M14,44 L82,44 L82,52 L14,52 Z" />
+
+    <!-- Top-Left Corner Bracket -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M14,32 L14,22 Q14,14 22,14 L32,14"
+        android:strokeColor="#0F766E"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="4.2" />
+
+    <!-- Top-Right Corner Bracket -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M64,14 L74,14 Q82,14 82,22 L82,32"
+        android:strokeColor="#0F766E"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="4.2" />
+
+    <!-- Bottom-Left Corner Bracket -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M14,64 L14,74 Q14,82 22,82 L32,82"
+        android:strokeColor="#0F766E"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="4.2" />
+
+    <!-- Bottom-Right Corner Bracket -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M64,82 L74,82 Q82,82 82,74 L82,64"
+        android:strokeColor="#0F766E"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="4.2" />
+
+    <!-- Inner QR Top-Left Square -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M31,29 L41,29 Q44,29 44,32 L44,41 Q44,44 41,44 L31,44 Q28,44 28,41 L28,32 Q28,29 31,29 Z"
+        android:strokeColor="#0F766E"
+        android:strokeLineJoin="round"
+        android:strokeWidth="3.6" />
+
+    <!-- Inner QR Top-Right Square -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M55,29 L65,29 Q68,29 68,32 L68,41 Q68,44 65,44 L55,44 Q52,44 52,41 L52,32 Q52,29 55,29 Z"
+        android:strokeColor="#0F766E"
+        android:strokeLineJoin="round"
+        android:strokeWidth="3.6" />
+
+    <!-- Inner QR Bottom-Left Square -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M31,52 L41,52 Q44,52 44,55 L44,64 Q44,67 41,67 L31,67 Q28,67 28,64 L28,55 Q28,52 31,52 Z"
+        android:strokeColor="#0F766E"
+        android:strokeLineJoin="round"
+        android:strokeWidth="3.6" />
+
+    <!-- Inner QR Bottom-Right Micro Dots & Squares -->
+    <path
+        android:fillColor="#0F766E"
+        android:pathData="M51,51 L57,51 L57,57 L51,57 Z" />
+    <path
+        android:fillColor="#0F766E"
+        android:pathData="M61,51 L68,51 L68,55 L61,55 Z" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M61,60 L66,60 Q68,60 68,62 L68,66 Q68,68 66,68 L61,68 Q59,68 59,66 L59,62 Q59,60 61,60 Z"
+        android:strokeColor="#0F766E"
+        android:strokeLineJoin="round"
+        android:strokeWidth="3.0" />
+
+    <!-- Vibrant Emerald Scan Line -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M12,48 L84,48"
+        android:strokeColor="#10B981"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.0" />
+</vector>

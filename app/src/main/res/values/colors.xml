@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand Palette (Deep Slate & Emerald Teal Merchant Theme) -->
+    <color name="brand_primary">#0F766E</color>
+    <color name="brand_primary_dark">#0B4F4A</color>
+    <color name="brand_primary_light">#CCFBF1</color>
+    <color name="brand_primary_soft">#F0FDFA</color>
+    <color name="brand_secondary">#0F172A</color>
+    <color name="brand_hero_start">#092E2B</color>
+    <color name="brand_hero_end">#0F766E</color>
+
+    <!-- Surfaces & Text -->
+    <color name="surface_background">#F1F5F9</color>
+    <color name="surface_card">#FFFFFF</color>
+    <color name="surface_subtle">#F8FAFC</color>
+    <color name="text_primary">#0F172A</color>
+    <color name="text_secondary">#475569</color>
+    <color name="text_muted">#94A3B8</color>
+    <color name="divider_color">#E2E8F0</color>
+    <color name="stroke_subtle">#CBD5E1</color>
+
+    <!-- Order Status Colors -->
+    <color name="status_processing">#0284C7</color>
+    <color name="status_processing_bg">#E0F2FE</color>
+    <color name="status_on_hold">#D97706</color>
+    <color name="status_on_hold_bg">#FEF3C7</color>
+    <color name="status_completed">#15803D</color>
+    <color name="status_completed_bg">#DCFCE7</color>
+    <color name="status_cancelled">#DC2626</color>
+    <color name="status_cancelled_bg">#FEE2E2</color>
+
+    <!-- Steadfast & Quick Action Accents -->
+    <color name="steadfast_green">#15803D</color>
+    <color name="steadfast_green_bg">#ECFDF5</color>
+    <color name="steadfast_green_border">#86EFAC</color>
+    <color name="whatsapp_green">#16A34A</color>
+
+    <!-- Connect Store Clean Light Palette -->
+    <color name="login_bg_top">#F4F8F7</color>
+    <color name="login_bg_mid">#EEF5F3</color>
+    <color name="login_bg_bottom">#E7F0ED</color>
+    <color name="login_card_bg">#FFFFFF</color>
+    <color name="login_card_stroke">#DCE6E3</color>
+    <color name="login_qr_box_bg">#EFF8F5</color>
+    <color name="login_pill_bg">#E2F6EE</color>
+    <color name="login_pill_stroke">#B8E4D3</color>
+    <color name="login_mint">#0F766E</color>
+    <color name="login_mint_start">#0D7C60</color>
+    <color name="login_mint_center">#0A6850</color>
+    <color name="login_mint_end">#075642</color>
+    <color name="login_mint_text_dark">#FFFFFF</color>
+    <color name="login_gold">#D97706</color>
+    <color name="login_text_primary">#0F172A</color>
+    <color name="login_text_secondary">#475569</color>
+    <color name="login_text_muted">#94A3B8</color>
+    <color name="login_divider">#D8E3DF</color>
+    <color name="login_input_bg">#F8FBFA</color>
+    <color name="login_input_stroke">#CBD9D4</color>
+    <color name="login_error_bg">#FEF2F2</color>
+    <color name="login_error_stroke">#FCA5A5</color>
+    <color name="login_error_text">#B91C1C</color>
+
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>
