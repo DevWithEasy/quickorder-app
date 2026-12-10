@@ -28,6 +28,7 @@ import com.example.analytics.PeriodMetrics
 import com.example.data.PrefsManager
 import com.example.databinding.ActivityAnalyticsBinding
 import com.example.model.Order
+import com.example.navigation.AppNavShell
 import com.example.network.ApiClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -63,6 +64,11 @@ class AnalyticsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         prefsManager = PrefsManager(this)
 
+        if (!prefsManager.isConnected()) {
+            redirectToLogin()
+            return
+        }
+
         enableEdgeToEdge()
         binding = ActivityAnalyticsBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -77,6 +83,7 @@ class AnalyticsActivity : AppCompatActivity() {
 
         loadInitialOrdersFromIntent()
         applyWindowInsets()
+        setupNavigationShell()
         setupListeners()
         rebuildSitePills()
         recomputeAndRender()
@@ -85,6 +92,70 @@ class AnalyticsActivity : AppCompatActivity() {
         if (allOrders.isEmpty()) {
             fetchFreshOrders()
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val passedFilter = intent.getStringExtra(EXTRA_SITE_FILTER)?.takeIf { it.isNotBlank() }
+        if (passedFilter != null) {
+            selectedSiteFilter = passedFilter
+        }
+        if (cachedOrdersSnapshot.isNotEmpty() && allOrders.isEmpty()) {
+            allOrders.addAll(cachedOrdersSnapshot)
+        }
+        rebuildSitePills()
+        recomputeAndRender()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!prefsManager.isConnected()) {
+            redirectToLogin()
+            return
+        }
+        AppNavShell.syncOnResume(
+            binding.bottomNav,
+            binding.navView,
+            prefsManager,
+            AppNavShell.TopLevelTab.ANALYTICS
+        )
+        if (cachedOrdersSnapshot.isNotEmpty() && allOrders.isEmpty()) {
+            allOrders.addAll(cachedOrdersSnapshot)
+        }
+        rebuildSitePills()
+        recomputeAndRender()
+    }
+
+    private fun redirectToLogin() {
+        val intent = Intent(this, LoginActivity::class.java).apply {
+            putExtra(LoginActivity.EXTRA_ADD_ANOTHER_SITE, false)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
+        startActivity(intent)
+        finish()
+    }
+
+    private fun setupNavigationShell() {
+        AppNavShell.bind(
+            activity = this,
+            drawerLayout = binding.drawerLayout,
+            navigationView = binding.navView,
+            bottomNav = binding.bottomNav,
+            menuButton = binding.btnOpenDrawer,
+            addStoreButton = binding.btnAddStore,
+            activeTab = AppNavShell.TopLevelTab.ANALYTICS,
+            prefsManager = prefsManager,
+            activeSiteFilterProvider = { selectedSiteFilter },
+            onRefreshRequested = { fetchFreshOrders() },
+            onMonitorToggled = {
+                AppNavShell.refreshDrawerState(
+                    binding.navView,
+                    prefsManager,
+                    AppNavShell.TopLevelTab.ANALYTICS
+                )
+            }
+        )
     }
 
     @Suppress("DEPRECATION")
@@ -144,14 +215,6 @@ class AnalyticsActivity : AppCompatActivity() {
     }
 
     private fun setupListeners() {
-        binding.btnBackAnalytics.setOnClickListener {
-            finish()
-        }
-
-        binding.btnRefreshAnalytics.setOnClickListener {
-            fetchFreshOrders()
-        }
-
         binding.swipeRefreshAnalytics.setColorSchemeResources(
             R.color.brand_primary,
             R.color.status_processing,
@@ -324,7 +387,11 @@ class AnalyticsActivity : AppCompatActivity() {
 
         val avgSource = if (snapshot.last30Days.validOrders > 0) snapshot.last30Days else snapshot.allTime
         binding.tvAvgOrderValue.text = OrderAnalyticsCalculator.formatTaka(avgSource.avgOrderValue)
-        binding.tvSteadfastBookedSummary.text = "${avgSource.steadfastBookedCount} Steadfast"
+        binding.tvSteadfastBookedSummary.text = if (avgSource.pathaoBookedCount > 0) {
+            "${avgSource.steadfastBookedCount} SF • ${avgSource.pathaoBookedCount} Pathao"
+        } else {
+            "${avgSource.steadfastBookedCount} Steadfast"
+        }
 
         // 2. 7-Day Bar Chart
         updateChartModeButtons()

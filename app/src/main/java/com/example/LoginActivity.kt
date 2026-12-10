@@ -20,8 +20,10 @@ import androidx.lifecycle.lifecycleScope
 import androidx.transition.TransitionManager
 import com.example.data.PrefsManager
 import com.example.databinding.ActivityLoginBinding
+import com.example.demo.DemoOrderApiService
 import com.example.model.QrConnectionPayload
 import com.example.network.ApiClient
+import com.example.service.PushTokenManager
 import com.google.gson.Gson
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
@@ -152,10 +154,34 @@ class LoginActivity : AppCompatActivity() {
             binding.btnToggleSecretVisibility.alpha = if (isSecretVisible) 1.0f else 0.72f
         }
 
+        // TODO: DEMO_MODE_REMOVE_BEFORE_RELEASE
+        binding.btnDemoLogin.setOnClickListener {
+            hideError()
+            DemoOrderApiService.connectDemoStores(prefsManager)
+            PushTokenManager.syncStoredTokenForAllSites(this)
+            PushTokenManager.syncPeriodicHealthCheckSchedule(this)
+            Toast.makeText(
+                this,
+                "Demo Mode active • 2 sample stores loaded",
+                Toast.LENGTH_SHORT
+            ).show()
+            navigateToMain()
+        }
+
         binding.btnConnectManual.setOnClickListener {
             hideError()
             val manualUrl = binding.etSiteUrl.text?.toString().orEmpty().trim()
             val manualKey = binding.etSecretKey.text?.toString().orEmpty().trim()
+
+            // TODO: DEMO_MODE_REMOVE_BEFORE_RELEASE
+            if (manualUrl.equals("demo", ignoreCase = true)) {
+                DemoOrderApiService.connectDemoStores(prefsManager)
+                PushTokenManager.syncStoredTokenForAllSites(this)
+                PushTokenManager.syncPeriodicHealthCheckSchedule(this)
+                Toast.makeText(this, "Demo Mode active", Toast.LENGTH_SHORT).show()
+                navigateToMain()
+                return@setOnClickListener
+            }
 
             if (manualUrl.isBlank() || manualKey.isBlank()) {
                 showError(getString(R.string.error_empty_manual_fields))
@@ -273,8 +299,12 @@ class LoginActivity : AppCompatActivity() {
                             key = trimmedKey,
                             shopName = shopName,
                             latestOrderId = latestId,
-                            statuses = statuses
+                            statuses = statuses,
+                            steadfastConfigured = body.steadfastConfigured,
+                            pathaoConfigured = body.pathaoConfigured
                         )
+                        PushTokenManager.syncStoredTokenForAllSites(this@LoginActivity)
+                        PushTokenManager.syncPeriodicHealthCheckSchedule(this@LoginActivity)
 
                         val totalSites = prefsManager.getConnectedSites().size
                         Toast.makeText(

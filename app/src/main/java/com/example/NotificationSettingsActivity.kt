@@ -2,8 +2,10 @@ package com.example
 
 import android.app.NotificationManager
 import android.app.TimePickerDialog
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -19,7 +21,9 @@ import com.example.data.PrefsManager
 import com.example.databinding.ActivityNotificationSettingsBinding
 import com.example.model.Order
 import com.example.model.OrderItem
+import com.example.service.OrderAlertDispatcher
 import com.example.service.OrderMonitorService
+import com.example.service.PushTokenManager
 
 /**
  * Alert & Notification Settings Screen (NotificationSettingsActivity)
@@ -37,6 +41,16 @@ class NotificationSettingsActivity : AppCompatActivity() {
     private lateinit var binding: ActivityNotificationSettingsBinding
     private lateinit var prefsManager: PrefsManager
 
+    private val stateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == OrderMonitorService.ACTION_MONITOR_STATE_CHANGED) {
+                binding.switchBackgroundMonitor.isChecked = prefsManager.backgroundMonitorEnabled
+                updatePushStatusUi()
+                updateMonitorRuntimeStatusUi()
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefsManager = PrefsManager(this)
@@ -51,8 +65,28 @@ class NotificationSettingsActivity : AppCompatActivity() {
         setupListeners()
     }
 
+    override fun onStart() {
+        super.onStart()
+        ContextCompat.registerReceiver(
+            this,
+            stateReceiver,
+            IntentFilter(OrderMonitorService.ACTION_MONITOR_STATE_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+    }
+
+    override fun onStop() {
+        try {
+            unregisterReceiver(stateReceiver)
+        } catch (_: Exception) {
+        }
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
+        updatePushStatusUi()
+        updateMonitorRuntimeStatusUi()
         updateFullScreenPermissionBanner()
     }
 
@@ -93,6 +127,10 @@ class NotificationSettingsActivity : AppCompatActivity() {
     }
 
     private fun loadCurrentSettingsIntoUi() {
+        binding.switchPushNotifications.isChecked = prefsManager.pushNotificationsEnabled
+        binding.switchAutoFallback.isChecked = prefsManager.autoFallbackToLocalCheck
+        updatePushStatusUi()
+
         binding.switchBackgroundMonitor.isChecked = prefsManager.backgroundMonitorEnabled
         binding.switchSleepSchedule.isChecked = prefsManager.sleepScheduleEnabled
         binding.tvSleepStartValue.text = PrefsManager.formatMinutesOfDay(prefsManager.sleepStartMinutes)
@@ -120,11 +158,73 @@ class NotificationSettingsActivity : AppCompatActivity() {
         updateFullScreenPermissionBanner()
     }
 
+    private fun updatePushStatusUi() {
+        val pushOn = prefsManager.pushNotificationsEnabled
+        val firebaseReady = PushTokenManager.isFirebaseConfigured(this)
+        val hasToken = prefsManager.fcmToken.isNotEmpty()
+        val limitHit = prefsManager.pushLimitReached
+
+        when {
+            !pushOn -> {
+                binding.tvPushRuntimeStatus.text =
+                    "⏸ Real-Time Push OFF — enable Local Background Check below if needed"
+                binding.tvPushRuntimeStatus.setTextColor(
+                    ContextCompat.getColor(this, R.color.status_on_hold)
+                )
+            }
+            limitHit -> {
+                binding.tvPushRuntimeStatus.text =
+                    "⚠ ${prefsManager.pushLimitMessage.ifBlank { getString(R.string.push_limit_default_message) }}"
+                binding.tvPushRuntimeStatus.setTextColor(
+                    ContextCompat.getColor(this, R.color.status_on_hold)
+                )
+            }
+            !firebaseReady -> {
+                binding.tvPushRuntimeStatus.text =
+                    "ℹ Firebase google-services.json needed for live Push — 15m Health Check & Local Check ready"
+                binding.tvPushRuntimeStatus.setTextColor(
+                    ContextCompat.getColor(this, R.color.status_on_hold)
+                )
+            }
+            hasToken -> {
+                val siteCount = prefsManager.getConnectedSites().size
+                binding.tvPushRuntimeStatus.text =
+                    "✓ Real-Time Push Active • Synced with $siteCount store(s)"
+                binding.tvPushRuntimeStatus.setTextColor(
+                    ContextCompat.getColor(this, R.color.brand_primary_dark)
+                )
+            }
+            else -> {
+                binding.tvPushRuntimeStatus.text =
+                    "↻ Firebase ready — tap Sync Push Token to register this device"
+                binding.tvPushRuntimeStatus.setTextColor(
+                    ContextCompat.getColor(this, R.color.brand_primary_dark)
+                )
+            }
+        }
+    }
+
     private fun updateMonitorRuntimeStatusUi() {
         val monitorOn = prefsManager.backgroundMonitorEnabled
+        val pushOn = prefsManager.pushNotificationsEnabled
+        val limitHit = prefsManager.pushLimitReached
         val isSleepingNow = monitorOn && prefsManager.isInSleepWindow()
 
         when {
+            !monitorOn && limitHit -> {
+                binding.tvMonitorRuntimeStatus.text =
+                    "⚠ Push Limit Reached — Turn ON Local Background Check now!"
+                binding.tvMonitorRuntimeStatus.setTextColor(
+                    ContextCompat.getColor(this, R.color.status_on_hold)
+                )
+            }
+            !monitorOn && pushOn -> {
+                binding.tvMonitorRuntimeStatus.text =
+                    "⏸ Local Polling OFF (Default) — Push Notifications handle real-time alerts"
+                binding.tvMonitorRuntimeStatus.setTextColor(
+                    ContextCompat.getColor(this, R.color.brand_primary_dark)
+                )
+            }
             !monitorOn -> {
                 binding.tvMonitorRuntimeStatus.text =
                     "⏸ Paused — Background order check is turned OFF"
@@ -197,24 +297,57 @@ class NotificationSettingsActivity : AppCompatActivity() {
     }
 
     private fun setupListeners() {
+        binding.switchPushNotifications.setOnCheckedChangeListener { _, isChecked ->
+            prefsManager.pushNotificationsEnabled = isChecked
+            PushTokenManager.syncPeriodicHealthCheckSchedule(this)
+            if (isChecked) {
+                PushTokenManager.syncStoredTokenForAllSites(this)
+            }
+            updatePushStatusUi()
+            updateMonitorRuntimeStatusUi()
+            sendBroadcast(
+                Intent(OrderMonitorService.ACTION_MONITOR_STATE_CHANGED).setPackage(packageName)
+            )
+        }
+
+        binding.switchAutoFallback.setOnCheckedChangeListener { _, isChecked ->
+            prefsManager.autoFallbackToLocalCheck = isChecked
+        }
+
+        binding.btnSyncPushToken.setOnClickListener {
+            binding.btnSyncPushToken.isEnabled = false
+            binding.btnSyncPushToken.text = "Syncing…"
+            PushTokenManager.refreshAndSyncAllSites(this) { _, message ->
+                binding.btnSyncPushToken.isEnabled = true
+                binding.btnSyncPushToken.text = getString(R.string.btn_sync_push_token)
+                updatePushStatusUi()
+                Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+            }
+        }
+
         binding.switchBackgroundMonitor.setOnCheckedChangeListener { _, isChecked ->
             prefsManager.backgroundMonitorEnabled = isChecked
+            PushTokenManager.syncPeriodicHealthCheckSchedule(this)
             if (isChecked) {
+                OrderAlertDispatcher.cancelPushLimitNotification(this)
                 OrderMonitorService.startService(this)
                 Toast.makeText(
                     this,
-                    "Background order check turned ON",
+                    "Local Background Check turned ON",
                     Toast.LENGTH_SHORT
                 ).show()
             } else {
                 OrderMonitorService.stopService(this)
                 Toast.makeText(
                     this,
-                    "Background order check turned OFF",
+                    "Local Background Check turned OFF",
                     Toast.LENGTH_SHORT
                 ).show()
             }
             updateMonitorRuntimeStatusUi()
+            sendBroadcast(
+                Intent(OrderMonitorService.ACTION_MONITOR_STATE_CHANGED).setPackage(packageName)
+            )
         }
 
         binding.switchSleepSchedule.setOnCheckedChangeListener { _, isChecked ->

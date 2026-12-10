@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/drawerHeaderRoot"
     android:layout_width="match_parent"
@@ -8,8 +9,9 @@
     android:orientation="vertical"
     android:paddingHorizontal="18dp"
     android:paddingTop="18dp"
-    android:paddingBottom="16dp">
+    android:paddingBottom="18dp">
 
+    <!-- Brand Identity Row -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -17,13 +19,13 @@
         android:orientation="horizontal">
 
         <FrameLayout
-            android:layout_width="42dp"
-            android:layout_height="42dp"
+            android:layout_width="46dp"
+            android:layout_height="46dp"
             android:background="@drawable/bg_login_logo_badge">
 
             <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
+                android:layout_width="23dp"
+                android:layout_height="23dp"
                 android:layout_gravity="center"
                 android:contentDescription="@string/app_name"
                 android:src="@drawable/ic_login_bag_white" />
@@ -32,7 +34,7 @@
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
+            android:layout_marginStart="13dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -40,50 +42,70 @@
                 android:id="@+id/tvDrawerBrandTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
                 android:text="@string/app_name"
                 android:textColor="@color/white"
-                android:textSize="19sp"
+                android:textSize="19.5sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvDrawerStoreSubtitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
                 android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
                 android:textColor="#B8E6D7"
                 android:textSize="12sp"
-                tools:text="1 Store Connected • Live Sync" />
+                tools:text="1 Website Connected • 30s Poll" />
         </LinearLayout>
     </LinearLayout>
 
+    <!-- Interactive Live Monitor Status Card inside Drawer Header -->
     <LinearLayout
         android:id="@+id/pillDrawerMonitorStatus"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="15dp"
         android:background="@drawable/bg_live_pill"
+        android:clickable="true"
+        android:focusable="true"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="10dp"
-        android:paddingVertical="4dp">
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="8dp">
 
         <ImageView
             android:id="@+id/ivDrawerMonitorIcon"
-            android:layout_width="13dp"
-            android:layout_height="13dp"
+            android:layout_width="15dp"
+            android:layout_height="15dp"
             android:contentDescription="@null"
             android:src="@drawable/ic_login_check_mint" />
 
         <TextView
             android:id="@+id/tvDrawerMonitorText"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:maxLines="1"
             android:textColor="#EAFBF4"
-            android:textSize="11.5sp"
+            android:textSize="12sp"
             android:textStyle="bold"
             tools:text="24/7 Background Check Active" />
+
+        <ImageView
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:layout_marginStart="6dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_chevron_right"
+            app:tint="#B8E6D7" />
     </LinearLayout>
 
 </LinearLayout>

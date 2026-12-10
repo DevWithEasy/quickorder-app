@@ -74,6 +74,14 @@ class StoreProductAdapter(
                 )
             )
 
+            val catSummary = product.categorySummary
+            if (catSummary.isNotEmpty()) {
+                binding.tvProductCategories.visibility = View.VISIBLE
+                binding.tvProductCategories.text = catSummary
+            } else {
+                binding.tvProductCategories.visibility = View.GONE
+            }
+
             val activePrice = product.effectiveUnitPrice
             binding.tvProductPrice.text = OrderAnalyticsCalculator.formatTaka(activePrice)
 

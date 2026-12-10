@@ -3,6 +3,7 @@ package com.example.network
 import android.content.Context
 import com.example.BuildConfig
 import com.example.data.PrefsManager
+import com.example.demo.DemoOrderApiService
 import com.example.model.ConnectedSite
 import com.google.gson.GsonBuilder
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -75,6 +76,11 @@ object ApiClient {
     fun createService(siteUrl: String, secretKey: String): OrderApiService {
         val normalizedUrl = PrefsManager.normalizeBaseUrl(siteUrl)
         val trimmedKey = secretKey.trim()
+
+        // TODO: DEMO_MODE_REMOVE_BEFORE_RELEASE
+        if (DemoOrderApiService.isDemoSite(normalizedUrl, trimmedKey)) {
+            return DemoOrderApiService(normalizedUrl)
+        }
 
         require(normalizedUrl.isNotBlank() && normalizedUrl.toHttpUrlOrNull() != null) {
             "Invalid store URL: $siteUrl"

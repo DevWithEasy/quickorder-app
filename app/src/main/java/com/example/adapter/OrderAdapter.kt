@@ -135,16 +135,32 @@ class OrderAdapter(
                 ColorStateList.valueOf(ContextCompat.getColor(context, bgColorRes))
             )
 
-            // Green Steadfast ID badge if already booked
+            // Courier ID badge (Pathao or Steadfast) if already booked
             val consignmentId = order.safeConsignmentId
             if (consignmentId.isNotEmpty()) {
+                val isPathao = order.isPathaoBooked
+                val badgeBg = ContextCompat.getColor(
+                    context,
+                    if (isPathao) R.color.pathao_red_bg else R.color.steadfast_green_bg
+                )
+                val badgeTextColor = ContextCompat.getColor(
+                    context,
+                    if (isPathao) R.color.pathao_red else R.color.steadfast_green
+                )
                 binding.layoutSteadfastBadge.visibility = View.VISIBLE
-                binding.tvSteadfastBadge.text = "Steadfast #$consignmentId"
+                binding.tvSteadfastBadge.text = if (isPathao) {
+                    "Pathao #$consignmentId"
+                } else {
+                    "Steadfast #$consignmentId"
+                }
+                binding.tvSteadfastBadge.setTextColor(badgeTextColor)
+                ImageViewCompat.setImageTintList(
+                    binding.ivCourierBadgeIcon,
+                    ColorStateList.valueOf(badgeTextColor)
+                )
                 ViewCompat.setBackgroundTintList(
                     binding.layoutSteadfastBadge,
-                    ColorStateList.valueOf(
-                        ContextCompat.getColor(context, R.color.steadfast_green_bg)
-                    )
+                    ColorStateList.valueOf(badgeBg)
                 )
             } else {
                 binding.layoutSteadfastBadge.visibility = View.GONE

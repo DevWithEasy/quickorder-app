@@ -42,7 +42,10 @@ import com.example.databinding.ActivityMainBinding
 import com.example.model.ConnectedSite
 import com.example.model.Order
 import com.example.network.ApiClient
+import com.example.service.OrderAlertDispatcher
 import com.example.service.OrderMonitorService
+import com.example.service.PushTokenManager
+import com.example.service.QuickOrderFirebaseMessagingService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -79,8 +82,14 @@ class MainActivity : AppCompatActivity() {
 
     private val monitorStateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action == OrderMonitorService.ACTION_MONITOR_STATE_CHANGED) {
-                updateHeaderTitles()
+            when (intent?.action) {
+                OrderMonitorService.ACTION_MONITOR_STATE_CHANGED -> {
+                    updateHeaderTitles()
+                    updatePushLimitBanner()
+                }
+                QuickOrderFirebaseMessagingService.ACTION_NEW_ORDER_PUSH_RECEIVED -> {
+                    fetchAllWebsitesOrders()
+                }
             }
         }
     }
@@ -126,10 +135,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        val filter = IntentFilter().apply {
+            addAction(OrderMonitorService.ACTION_MONITOR_STATE_CHANGED)
+            addAction(QuickOrderFirebaseMessagingService.ACTION_NEW_ORDER_PUSH_RECEIVED)
+        }
         ContextCompat.registerReceiver(
             this,
             monitorStateReceiver,
-            IntentFilter(OrderMonitorService.ACTION_MONITOR_STATE_CHANGED),
+            filter,
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
     }
@@ -148,8 +161,16 @@ class MainActivity : AppCompatActivity() {
             navigateToLogin(addAnother = false)
             return
         }
+        selectedWebsiteFilter = prefsManager.activeSiteFilter
+        com.example.navigation.AppNavShell.syncOnResume(
+            binding.bottomNav,
+            binding.navView,
+            prefsManager,
+            com.example.navigation.AppNavShell.TopLevelTab.ORDERS
+        )
         rebuildWebsiteSwitcherPills()
         updateHeaderTitles()
+        updatePushLimitBanner()
         fetchAllWebsitesOrders()
     }
 
@@ -170,25 +191,28 @@ class MainActivity : AppCompatActivity() {
 
     @SuppressLint("BatteryLife")
     private fun startOrderMonitorServiceAndRequestBatteryExemption() {
+        PushTokenManager.syncStoredTokenForAllSites(this)
+        PushTokenManager.syncPeriodicHealthCheckSchedule(this)
+
         if (prefsManager.backgroundMonitorEnabled) {
             OrderMonitorService.startService(this)
-        }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
-            val pkg = packageName
-            if (powerManager != null && !powerManager.isIgnoringBatteryOptimizations(pkg)) {
-                try {
-                    val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                        data = Uri.parse("package:$pkg")
-                    }
-                    startActivity(intent)
-                    return
-                } catch (_: Exception) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
+                val pkg = packageName
+                if (powerManager != null && !powerManager.isIgnoringBatteryOptimizations(pkg)) {
                     try {
-                        startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                        val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                            data = Uri.parse("package:$pkg")
+                        }
+                        startActivity(intent)
                         return
                     } catch (_: Exception) {
+                        try {
+                            startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                            return
+                        } catch (_: Exception) {
+                        }
                     }
                 }
             }
@@ -290,70 +314,55 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupHeaderActions() {
         updateHeaderTitles()
+        updatePushLimitBanner()
 
-        binding.btnAnalytics.setOnClickListener {
-            openAnalyticsBoard()
+        binding.btnEnableLocalFromBanner.setOnClickListener {
+            setBackgroundMonitorState(true)
+            OrderAlertDispatcher.cancelPushLimitNotification(this)
         }
 
-        binding.btnAddWebsite.setOnClickListener {
-            navigateToLogin(addAnother = true)
+        binding.btnDismissPushBanner.setOnClickListener {
+            prefsManager.pushLimitBannerDismissed = true
+            updatePushLimitBanner()
         }
 
-        binding.btnSettings.setOnClickListener {
-            startActivity(Intent(this, NotificationSettingsActivity::class.java))
-        }
-
-        binding.pillLiveMonitorStatus.setOnClickListener {
-            handleMonitorPillTap()
-        }
-
-        binding.btnMoreMenu.setOnClickListener { anchor ->
-            val popup = PopupMenu(this, anchor)
-            popup.menu.add(0, MENU_ID_ANALYTICS, 0, getString(R.string.menu_analytics_board))
-            popup.menu.add(0, MENU_ID_PRODUCTS, 1, getString(R.string.menu_products_prices))
-            popup.menu.add(0, MENU_ID_REFRESH, 2, getString(R.string.menu_refresh_orders))
-            popup.menu.add(
-                0,
-                MENU_ID_TOGGLE_MONITOR,
-                3,
-                if (prefsManager.backgroundMonitorEnabled) {
-                    getString(R.string.action_pause_monitor)
-                } else {
-                    getString(R.string.action_resume_monitor)
-                }
-            )
-            popup.menu.add(0, MENU_ID_MANAGE_SITES, 4, getString(R.string.menu_manage_websites))
-            popup.menu.add(0, MENU_ID_DISCONNECT, 5, getString(R.string.menu_disconnect_qr))
-            popup.setOnMenuItemClickListener { item ->
-                when (item.itemId) {
-                    MENU_ID_ANALYTICS -> {
-                        openAnalyticsBoard()
-                        true
-                    }
-                    MENU_ID_PRODUCTS -> {
-                        openProductsManager()
-                        true
-                    }
-                    MENU_ID_REFRESH -> {
-                        fetchAllWebsitesOrders()
-                        true
-                    }
-                    MENU_ID_TOGGLE_MONITOR -> {
-                        setBackgroundMonitorState(!prefsManager.backgroundMonitorEnabled)
-                        true
-                    }
-                    MENU_ID_MANAGE_SITES -> {
-                        showManageWebsitesDialog()
-                        true
-                    }
-                    MENU_ID_DISCONNECT -> {
-                        confirmDisconnectAllStores()
-                        true
-                    }
-                    else -> false
-                }
+        binding.fabCreateOrder.setOnClickListener {
+            val intent = Intent(this, CreateOrderActivity::class.java).apply {
+                putExtra(CreateOrderActivity.EXTRA_SITE_URL, selectedWebsiteFilter)
             }
-            popup.show()
+            startActivity(intent)
+        }
+
+        com.example.navigation.AppNavShell.bind(
+            activity = this,
+            drawerLayout = binding.drawerLayout,
+            navigationView = binding.navView,
+            bottomNav = binding.bottomNav,
+            menuButton = binding.btnOpenDrawer,
+            addStoreButton = binding.btnAddWebsite,
+            activeTab = com.example.navigation.AppNavShell.TopLevelTab.ORDERS,
+            prefsManager = prefsManager,
+            activeSiteFilterProvider = { selectedWebsiteFilter },
+            onRefreshRequested = { fetchAllWebsitesOrders() },
+            onMonitorToggled = {
+                updateHeaderTitles()
+                updatePushLimitBanner()
+            }
+        )
+    }
+
+    private fun updatePushLimitBanner() {
+        val shouldShow = prefsManager.pushLimitReached &&
+            !prefsManager.backgroundMonitorEnabled &&
+            !prefsManager.pushLimitBannerDismissed
+
+        if (shouldShow) {
+            binding.tvPushLimitBannerMsg.text = prefsManager.pushLimitMessage.ifBlank {
+                getString(R.string.push_limit_default_message)
+            }
+            binding.cardPushLimitBanner.visibility = View.VISIBLE
+        } else {
+            binding.cardPushLimitBanner.visibility = View.GONE
         }
     }
 
@@ -396,62 +405,29 @@ class MainActivity : AppCompatActivity() {
 
     private fun setBackgroundMonitorState(enabled: Boolean) {
         prefsManager.backgroundMonitorEnabled = enabled
+        PushTokenManager.syncPeriodicHealthCheckSchedule(this)
         if (enabled) {
+            OrderAlertDispatcher.cancelPushLimitNotification(this)
             OrderMonitorService.startService(this)
             Toast.makeText(
                 this,
-                "Background order check resumed",
+                "Local Background Check turned ON",
                 Toast.LENGTH_SHORT
             ).show()
         } else {
             OrderMonitorService.stopService(this)
             Toast.makeText(
                 this,
-                "Background order check turned OFF",
+                "Local Background Check turned OFF",
                 Toast.LENGTH_SHORT
             ).show()
         }
         updateHeaderTitles()
+        updatePushLimitBanner()
     }
 
     private fun updateHeaderTitles() {
         val sites = prefsManager.getConnectedSites()
-        val pollSecs = prefsManager.pollIntervalSeconds
-        val monitorOn = prefsManager.backgroundMonitorEnabled
-        val isSleepingNow = monitorOn && prefsManager.isInSleepWindow()
-
-        when {
-            !monitorOn -> {
-                binding.pillLiveMonitorStatus.setBackgroundResource(R.drawable.bg_paused_pill)
-                binding.ivLiveMonitorIcon.setImageResource(R.drawable.ic_sleep_moon)
-                ImageViewCompat.setImageTintList(
-                    binding.ivLiveMonitorIcon,
-                    ColorStateList.valueOf(Color.parseColor("#FDE68A"))
-                )
-                binding.tvLiveMonitorStatus.setTextColor(Color.parseColor("#FEF3C7"))
-                binding.tvLiveMonitorStatus.text = "Background Check OFF • Tap to Turn On"
-            }
-            isSleepingNow -> {
-                binding.pillLiveMonitorStatus.setBackgroundResource(R.drawable.bg_paused_pill)
-                binding.ivLiveMonitorIcon.setImageResource(R.drawable.ic_sleep_moon)
-                ImageViewCompat.setImageTintList(
-                    binding.ivLiveMonitorIcon,
-                    ColorStateList.valueOf(Color.parseColor("#FDE68A"))
-                )
-                binding.tvLiveMonitorStatus.setTextColor(Color.parseColor("#FEF3C7"))
-                binding.tvLiveMonitorStatus.text =
-                    "Sleep Mode • Auto-resumes at ${PrefsManager.formatMinutesOfDay(prefsManager.sleepEndMinutes)}"
-            }
-            else -> {
-                binding.pillLiveMonitorStatus.setBackgroundResource(R.drawable.bg_live_pill)
-                binding.ivLiveMonitorIcon.setImageResource(R.drawable.ic_login_check_mint)
-                ImageViewCompat.setImageTintList(binding.ivLiveMonitorIcon, null)
-                binding.tvLiveMonitorStatus.setTextColor(Color.parseColor("#EAFBF4"))
-                binding.tvLiveMonitorStatus.text =
-                    "24/7 Live Sync • ${sites.size} Website${if (sites.size == 1) "" else "s"} • ${pollSecs}s Auto-Poll"
-            }
-        }
-
         if (selectedWebsiteFilter == PrefsManager.SITE_FILTER_ALL) {
             if (sites.size == 1) {
                 val single = sites.first()
@@ -471,6 +447,11 @@ class MainActivity : AppCompatActivity() {
                 binding.tvHeaderSubtitle.text = "${sites.size} Websites Connected"
             }
         }
+        com.example.navigation.AppNavShell.refreshDrawerState(
+            binding.navView,
+            prefsManager,
+            com.example.navigation.AppNavShell.TopLevelTab.ORDERS
+        )
     }
 
     /**
@@ -684,8 +665,10 @@ class MainActivity : AppCompatActivity() {
             "Sort: Highest Amount First${if (selectedSortOption == SORT_AMOUNT_DESC) " ✓" else ""}",
             "Sort: Lowest Amount First${if (selectedSortOption == SORT_AMOUNT_ASC) " ✓" else ""}",
             "Courier: All Orders${if (selectedCourierFilter == COURIER_FILTER_ALL) " ✓" else ""}",
-            "Courier: Steadfast Booked Only${if (selectedCourierFilter == COURIER_FILTER_BOOKED) " ✓" else ""}",
-            "Courier: Not Sent to Steadfast${if (selectedCourierFilter == COURIER_FILTER_UNBOOKED) " ✓" else ""}"
+            "Courier: Any Courier Booked${if (selectedCourierFilter == COURIER_FILTER_BOOKED) " ✓" else ""}",
+            "Courier: Steadfast Only${if (selectedCourierFilter == COURIER_FILTER_STEADFAST) " ✓" else ""}",
+            "Courier: Pathao Only${if (selectedCourierFilter == COURIER_FILTER_PATHAO) " ✓" else ""}",
+            "Courier: Not Sent to Courier${if (selectedCourierFilter == COURIER_FILTER_UNBOOKED) " ✓" else ""}"
         )
 
         AlertDialog.Builder(this)
@@ -698,7 +681,9 @@ class MainActivity : AppCompatActivity() {
                     3 -> selectedSortOption = SORT_AMOUNT_ASC
                     4 -> selectedCourierFilter = COURIER_FILTER_ALL
                     5 -> selectedCourierFilter = COURIER_FILTER_BOOKED
-                    6 -> selectedCourierFilter = COURIER_FILTER_UNBOOKED
+                    6 -> selectedCourierFilter = COURIER_FILTER_STEADFAST
+                    7 -> selectedCourierFilter = COURIER_FILTER_PATHAO
+                    8 -> selectedCourierFilter = COURIER_FILTER_UNBOOKED
                 }
                 updateFilterButtonStyle()
                 applyFiltersAndRefreshList()
@@ -836,6 +821,9 @@ class MainActivity : AppCompatActivity() {
                 val mergedStatuses = LinkedHashMap<String, String>()
                 var anySiteSucceeded = false
                 var lastErrorMessage = "Unable to load orders."
+                var limitReachedDetected = false
+                var limitReachedServerMsg: String? = null
+                var anySiteReportedPushOk = false
 
                 val siteResults = withContext(Dispatchers.IO) {
                     sites.map { site ->
@@ -859,6 +847,16 @@ class MainActivity : AppCompatActivity() {
                         if (body != null && body.success) {
                             anySiteSucceeded = true
 
+                            val pushStatus = body.pushStatus?.trim()?.lowercase(Locale.ROOT).orEmpty()
+                            if (pushStatus == "limit_reached" || pushStatus == "error") {
+                                limitReachedDetected = true
+                                if (!body.pushLimitMessage.isNullOrBlank()) {
+                                    limitReachedServerMsg = body.pushLimitMessage
+                                }
+                            } else if (pushStatus == "ok") {
+                                anySiteReportedPushOk = true
+                            }
+
                             val resolvedSiteName = body.siteName?.takeIf { it.isNotBlank() }
                                 ?: site.displayName
                             val serverStatuses = body.availableStatuses.orEmpty()
@@ -867,7 +865,9 @@ class MainActivity : AppCompatActivity() {
                                 siteUrl = normalizedSiteUrl,
                                 shopName = resolvedSiteName,
                                 latestOrderId = body.latestOrderId,
-                                statuses = serverStatuses
+                                statuses = serverStatuses,
+                                steadfastConfigured = body.steadfastConfigured,
+                                pathaoConfigured = body.pathaoConfigured
                             )
 
                             for ((k, v) in serverStatuses) {
@@ -893,6 +893,18 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
 
+                if (limitReachedDetected) {
+                    OrderAlertDispatcher.handlePushLimitDetected(
+                        context = this@MainActivity,
+                        prefsManager = prefsManager,
+                        serverMessage = limitReachedServerMsg
+                    )
+                    PushTokenManager.syncPeriodicHealthCheckSchedule(this@MainActivity)
+                } else if (anySiteReportedPushOk && prefsManager.pushLimitReached) {
+                    prefsManager.clearPushLimitReached()
+                    OrderAlertDispatcher.cancelPushLimitNotification(this@MainActivity)
+                }
+
                 if (mergedStatuses.isNotEmpty() && mergedStatuses != availableStatuses) {
                     availableStatuses = mergedStatuses
                     orderAdapter.updateStatusLabels(availableStatuses)
@@ -900,10 +912,12 @@ class MainActivity : AppCompatActivity() {
 
                 rebuildWebsiteSwitcherPills()
                 updateHeaderTitles()
+                updatePushLimitBanner()
 
                 if (anySiteSucceeded) {
                     allOrders.clear()
                     allOrders.addAll(combinedOrders.sortedByDescending { it.id })
+                    AnalyticsActivity.cachedOrdersSnapshot = allOrders.toList()
 
                     updateSummaryCountCards()
                     rebuildStatusTabs()
@@ -971,8 +985,10 @@ class MainActivity : AppCompatActivity() {
             }
 
             val courierMatches = when (selectedCourierFilter) {
-                COURIER_FILTER_BOOKED -> order.safeConsignmentId.isNotEmpty()
-                COURIER_FILTER_UNBOOKED -> order.safeConsignmentId.isEmpty()
+                COURIER_FILTER_BOOKED -> order.hasCourierBooking
+                COURIER_FILTER_STEADFAST -> order.isSteadfastBooked
+                COURIER_FILTER_PATHAO -> order.isPathaoBooked
+                COURIER_FILTER_UNBOOKED -> !order.hasCourierBooking
                 else -> true
             }
 
@@ -1053,7 +1069,9 @@ class MainActivity : AppCompatActivity() {
             .setTitle("Remove ${site.displayName}?")
             .setMessage("Remove ${site.siteUrl} from QuickOrder?")
             .setPositiveButton("Remove") { _, _ ->
+                PushTokenManager.unregisterFromSitesAsync(this, listOf(site))
                 prefsManager.removeSite(site.siteUrl)
+                PushTokenManager.syncPeriodicHealthCheckSchedule(this)
                 if (!prefsManager.isConnected()) {
                     OrderMonitorService.stopService(this)
                     navigateToLogin(addAnother = false)
@@ -1072,8 +1090,10 @@ class MainActivity : AppCompatActivity() {
             .setTitle(R.string.dialog_disconnect_title)
             .setMessage(R.string.dialog_disconnect_message)
             .setPositiveButton(R.string.action_disconnect_confirm) { _, _ ->
+                PushTokenManager.unregisterFromSitesAsync(this, prefsManager.getConnectedSites())
                 OrderMonitorService.stopService(this)
                 prefsManager.clearConnection()
+                PushTokenManager.syncPeriodicHealthCheckSchedule(this)
                 navigateToLogin(addAnother = false)
             }
             .setNegativeButton(R.string.action_cancel, null)
@@ -1106,6 +1126,8 @@ class MainActivity : AppCompatActivity() {
 
         private const val COURIER_FILTER_ALL = 0
         private const val COURIER_FILTER_BOOKED = 1
+        private const val COURIER_FILTER_STEADFAST = 3
+        private const val COURIER_FILTER_PATHAO = 4
         private const val COURIER_FILTER_UNBOOKED = 2
 
         private const val SORT_NEWEST_FIRST = 0

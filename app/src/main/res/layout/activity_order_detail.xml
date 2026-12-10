@@ -638,11 +638,11 @@
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnSendSteadfast"
                         android:layout_width="match_parent"
-                        android:layout_height="56dp"
+                        android:layout_height="54dp"
                         android:layout_marginTop="14dp"
                         android:text="@string/btn_send_steadfast"
                         android:textAllCaps="false"
-                        android:textSize="16sp"
+                        android:textSize="15.5sp"
                         android:textStyle="bold"
                         app:backgroundTint="@color/steadfast_green"
                         app:cornerRadius="16dp"
@@ -650,6 +650,37 @@
                         app:iconGravity="textStart"
                         app:iconPadding="10dp"
                         app:iconTint="@color/white" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnSendPathao"
+                        android:layout_width="match_parent"
+                        android:layout_height="54dp"
+                        android:layout_marginTop="10dp"
+                        android:text="@string/btn_send_pathao"
+                        android:textAllCaps="false"
+                        android:textSize="15.5sp"
+                        android:textStyle="bold"
+                        app:backgroundTint="@color/pathao_red"
+                        app:cornerRadius="16dp"
+                        app:icon="@drawable/ic_truck"
+                        app:iconGravity="textStart"
+                        app:iconPadding="10dp"
+                        app:iconTint="@color/white" />
+
+                    <TextView
+                        android:id="@+id/tvCourierConfigHint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_rounded_badge"
+                        android:backgroundTint="#FFFBEB"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="9dp"
+                        android:text="@string/courier_not_configured_hint"
+                        android:textColor="#92400E"
+                        android:textSize="12sp"
+                        android:visibility="gone"
+                        tools:visibility="visible" />
 
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -682,12 +713,15 @@
                         android:orientation="horizontal">
 
                         <ImageView
+                            android:id="@+id/ivBookedCourierIcon"
                             android:layout_width="22dp"
                             android:layout_height="22dp"
                             android:contentDescription="@null"
-                            android:src="@drawable/ic_truck" />
+                            android:src="@drawable/ic_truck"
+                            app:tint="@color/steadfast_green" />
 
                         <TextView
+                            android:id="@+id/tvBookedCourierTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"

@@ -67,12 +67,17 @@
     <string name="label_order_status">Order Status</string>
     <string name="btn_save_changes">Save Changes</string>
     <string name="status_saving_order">Saving order changes…</string>
-    <string name="detail_section_steadfast">Steadfast Courier Booking</string>
-    <string name="steadfast_prompt_subtitle">Book this order directly to Steadfast Courier with 1 click.</string>
+    <string name="detail_section_steadfast">Courier Dispatch</string>
+    <string name="steadfast_prompt_subtitle">Book this order directly with Steadfast (1-click) or Pathao Courier.</string>
     <string name="btn_send_steadfast">Send to Steadfast Courier</string>
     <string name="status_sending_steadfast">Sending order to Steadfast Courier…</string>
     <string name="steadfast_booked_title">Booked with Steadfast Courier</string>
     <string name="btn_copy_steadfast_info">Copy Consignment &amp; Tracking</string>
+    <string name="btn_send_pathao">Send to Pathao Courier</string>
+    <string name="pathao_booked_title">Booked with Pathao Courier</string>
+    <string name="pathao_dialog_title">Send via Pathao Courier</string>
+    <string name="pathao_confirm_book">Confirm &amp; Book Pathao</string>
+    <string name="pathao_loading_locations">Loading Pathao cities &amp; stores…</string>
 
     <!-- Step 5 & Full-Screen Alert Customization Strings -->
     <string name="channel_monitor_name">24/7 Multi-Site Order Monitor</string>
@@ -120,6 +125,18 @@
     <string name="monitor_paused_title">QuickOrder Monitor Paused</string>
     <string name="monitor_paused_sleep_body">Night Sleep Mode active — resumes automatically at %1$s</string>
     <string name="btn_notif_pause_now">Turn Off Now</string>
+    <string name="channel_push_fallback_name">Push Service &amp; Limit Alerts</string>
+    <string name="channel_push_fallback_desc">Notifies you if daily Push Notification limit is reached so you can enable Local Background Check.</string>
+    <string name="settings_push_title">Real-Time Push Notifications (FCM)</string>
+    <string name="settings_push_desc">Instant order alerts without running 24/7 polling. Keeps Background Check OFF by default.</string>
+    <string name="settings_auto_fallback_title">Auto-Switch on Push Limit</string>
+    <string name="settings_auto_fallback_desc">Automatically turn ON Local Background Check if daily Push limit is reached.</string>
+    <string name="push_limit_default_message">Daily Push Notification limit reached. Enable Local Background Check so you never miss an order.</string>
+    <string name="push_limit_action_title">Push Notification Limit Reached</string>
+    <string name="push_limit_auto_switched_title">Switched to Local Background Check</string>
+    <string name="push_limit_auto_switched_body">Push limit reached for today — Local Background Check has been turned ON automatically.</string>
+    <string name="btn_enable_local_check">Enable Local Check</string>
+    <string name="btn_sync_push_token">Sync Push Token</string>
 
     <!-- Sales & Order Analytics Board -->
     <string name="menu_analytics_board">Sales &amp; Order Analytics</string>
@@ -146,7 +163,33 @@
     <string name="nav_products">Products</string>
     <string name="nav_stores">Stores</string>
     <string name="stores_title">Connected Stores</string>
+    <string name="stores_section_title">Your WooCommerce Stores</string>
+    <string name="stores_view_orders">View Orders</string>
+    <string name="stores_remove">Remove</string>
+    <string name="stores_connect_another">+ Connect Another Website</string>
+    <string name="stores_view_all_orders">All Orders</string>
+    <string name="stores_alert_settings">Alert Settings</string>
+    <string name="products_add_product">Add Product</string>
+    <string name="products_categories_manage">Categories</string>
+    <string name="products_all_categories">All Categories</string>
     <string name="drawer_section_controls">Monitoring &amp; Alerts</string>
     <string name="drawer_section_stores">Store Management</string>
     <string name="drawer_open_desc">Open navigation menu</string>
+
+    <!-- Manual Order Creation & Courier Auto-Deactivate -->
+    <string name="btn_new_order">New Order</string>
+    <string name="create_order_title">Create Manual Order</string>
+    <string name="create_order_subtitle">WhatsApp, Phone or Direct Customer Order</string>
+    <string name="create_order_select_store">Select Store</string>
+    <string name="create_order_customer_section">Customer Information</string>
+    <string name="create_order_items_section">Order Items</string>
+    <string name="create_order_select_product">+ Select Store Product</string>
+    <string name="create_order_add_custom">+ Custom Item</string>
+    <string name="create_order_delivery_section">Delivery, Discount &amp; Status</string>
+    <string name="hint_shipping_fee">Delivery Charge (TK)</string>
+    <string name="hint_discount_amount">Discount (TK, Optional)</string>
+    <string name="btn_submit_create_order">Create Order in Store</string>
+    <string name="courier_not_configured_hint">API credentials not saved in WordPress Plugin for deactivated courier(s). Save in WP to activate automatically.</string>
+    <string name="btn_steadfast_not_configured">Steadfast Not Configured (WP Plugin)</string>
+    <string name="btn_pathao_not_configured">Pathao Not Configured (WP Plugin)</string>
 </resources>

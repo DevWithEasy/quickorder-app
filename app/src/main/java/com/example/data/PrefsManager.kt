@@ -8,6 +8,7 @@ import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import java.util.Calendar
 import java.util.Locale
+import java.util.UUID
 
 /**
  * Centralized SharedPreferences manager supporting MULTIPLE WordPress WooCommerce websites,
@@ -92,7 +93,9 @@ class PrefsManager(context: Context) {
         key: String,
         shopName: String = "",
         latestOrderId: Int = 0,
-        statuses: Map<String, String> = emptyMap()
+        statuses: Map<String, String> = emptyMap(),
+        steadfastConfigured: Boolean? = null,
+        pathaoConfigured: Boolean? = null
     ): ConnectedSite {
         val normalizedUrl = normalizeBaseUrl(url)
         val trimmedKey = key.trim()
@@ -119,13 +122,17 @@ class PrefsManager(context: Context) {
         } else {
             existingSite?.availableStatuses?.takeIf { it.isNotEmpty() } ?: defaultStatuses()
         }
+        val mergedSteadfast = steadfastConfigured ?: existingSite?.steadfastConfigured ?: true
+        val mergedPathao = pathaoConfigured ?: existingSite?.pathaoConfigured ?: true
 
         val updatedSite = ConnectedSite(
             siteUrl = normalizedUrl,
             secretKey = trimmedKey,
             siteName = mergedName,
             lastSeenOrderId = mergedLastSeen,
-            availableStatuses = mergedStatuses
+            availableStatuses = mergedStatuses,
+            steadfastConfigured = mergedSteadfast,
+            pathaoConfigured = mergedPathao
         )
 
         if (existingIndex >= 0) {
@@ -152,7 +159,9 @@ class PrefsManager(context: Context) {
         siteUrl: String,
         shopName: String? = null,
         latestOrderId: Int? = null,
-        statuses: Map<String, String>? = null
+        statuses: Map<String, String>? = null,
+        steadfastConfigured: Boolean? = null,
+        pathaoConfigured: Boolean? = null
     ) {
         val normalizedUrl = normalizeBaseUrl(siteUrl)
         val currentList = getConnectedSites().toMutableList()
@@ -169,11 +178,15 @@ class PrefsManager(context: Context) {
             current.lastSeenOrderId
         }
         val newStatuses = if (!statuses.isNullOrEmpty()) statuses else current.availableStatuses
+        val newSteadfast = steadfastConfigured ?: current.steadfastConfigured
+        val newPathao = pathaoConfigured ?: current.pathaoConfigured
 
         currentList[idx] = current.copy(
             siteName = newName,
             lastSeenOrderId = newLastSeen,
-            availableStatuses = newStatuses
+            availableStatuses = newStatuses,
+            steadfastConfigured = newSteadfast,
+            pathaoConfigured = newPathao
         )
         saveConnectedSitesList(currentList)
     }
@@ -339,14 +352,75 @@ class PrefsManager(context: Context) {
         get() = prefs.getInt(KEY_POLL_INTERVAL_SECONDS, 30).coerceIn(15, 300)
         set(value) = prefs.edit().putInt(KEY_POLL_INTERVAL_SECONDS, value.coerceIn(15, 300)).apply()
 
-    // ---------------- Background Check Toggle & Night Sleep Schedule ----------------
+    // ---------------- Push Notifications, Background Check (Default OFF) & Sleep ----------------
 
     /**
-     * Master switch for 24/7 Background Order Monitoring.
-     * Users can turn this OFF before going to sleep at night and turn it back ON in the morning.
+     * Primary real-time order alerts via Firebase Cloud Messaging (FCM Push).
+     */
+    var pushNotificationsEnabled: Boolean
+        get() = prefs.getBoolean(KEY_PUSH_NOTIFICATIONS_ENABLED, true)
+        set(value) = prefs.edit().putBoolean(KEY_PUSH_NOTIFICATIONS_ENABLED, value).apply()
+
+    /**
+     * When Push Notification hits its daily server limit or fails, automatically turn ON
+     * the local Background Order Monitor (or alert the merchant immediately).
+     */
+    var autoFallbackToLocalCheck: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_FALLBACK_LOCAL_CHECK, true)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO_FALLBACK_LOCAL_CHECK, value).apply()
+
+    var fcmToken: String
+        get() = prefs.getString(KEY_FCM_TOKEN, "").orEmpty().trim()
+        set(value) = prefs.edit().putString(KEY_FCM_TOKEN, value.trim()).apply()
+
+    val deviceId: String
+        get() {
+            val existing = prefs.getString(KEY_DEVICE_ID, "").orEmpty().trim()
+            if (existing.isNotEmpty()) return existing
+            val generated = "qo_${UUID.randomUUID().toString().replace("-", "").take(16)}"
+            prefs.edit().putString(KEY_DEVICE_ID, generated).apply()
+            return generated
+        }
+
+    var pushLimitReached: Boolean
+        get() = prefs.getBoolean(KEY_PUSH_LIMIT_REACHED, false)
+        set(value) = prefs.edit().putBoolean(KEY_PUSH_LIMIT_REACHED, value).apply()
+
+    var pushLimitMessage: String
+        get() = prefs.getString(KEY_PUSH_LIMIT_MESSAGE, "").orEmpty()
+        set(value) = prefs.edit().putString(KEY_PUSH_LIMIT_MESSAGE, value).apply()
+
+    var pushLimitBannerDismissed: Boolean
+        get() = prefs.getBoolean(KEY_PUSH_LIMIT_BANNER_DISMISSED, false)
+        set(value) = prefs.edit().putBoolean(KEY_PUSH_LIMIT_BANNER_DISMISSED, value).apply()
+
+    fun recordPushLimitReached(message: String) {
+        val clean = message.trim().ifEmpty {
+            "Daily Push Notification limit reached. Enable Local Background Check so you never miss an order."
+        }
+        prefs.edit()
+            .putBoolean(KEY_PUSH_LIMIT_REACHED, true)
+            .putString(KEY_PUSH_LIMIT_MESSAGE, clean)
+            .putBoolean(KEY_PUSH_LIMIT_BANNER_DISMISSED, false)
+            .apply()
+    }
+
+    fun clearPushLimitReached() {
+        if (!pushLimitReached && pushLimitMessage.isEmpty()) return
+        prefs.edit()
+            .putBoolean(KEY_PUSH_LIMIT_REACHED, false)
+            .remove(KEY_PUSH_LIMIT_MESSAGE)
+            .putBoolean(KEY_PUSH_LIMIT_BANNER_DISMISSED, false)
+            .apply()
+    }
+
+    /**
+     * Master switch for 24/7 Background Order Monitoring (Polling).
+     * OFF by default when Push Notifications handle real-time alerts; can be enabled manually
+     * or automatically as a fallback if Push hits its daily limit.
      */
     var backgroundMonitorEnabled: Boolean
-        get() = prefs.getBoolean(KEY_BACKGROUND_MONITOR_ENABLED, true)
+        get() = prefs.getBoolean(KEY_BACKGROUND_MONITOR_ENABLED, false)
         set(value) = prefs.edit().putBoolean(KEY_BACKGROUND_MONITOR_ENABLED, value).apply()
 
     /**
@@ -414,7 +488,14 @@ class PrefsManager(context: Context) {
         private const val KEY_LOOP_ALERT_SOUND = "loop_alert_sound_v2"
         private const val KEY_VIBRATION_ENABLED = "vibration_enabled"
         private const val KEY_POLL_INTERVAL_SECONDS = "poll_interval_seconds"
-        private const val KEY_BACKGROUND_MONITOR_ENABLED = "background_monitor_enabled"
+        private const val KEY_BACKGROUND_MONITOR_ENABLED = "background_monitor_enabled_v2"
+        private const val KEY_PUSH_NOTIFICATIONS_ENABLED = "push_notifications_enabled"
+        private const val KEY_AUTO_FALLBACK_LOCAL_CHECK = "auto_fallback_local_check"
+        private const val KEY_FCM_TOKEN = "fcm_device_token"
+        private const val KEY_DEVICE_ID = "persistent_device_id"
+        private const val KEY_PUSH_LIMIT_REACHED = "push_limit_reached"
+        private const val KEY_PUSH_LIMIT_MESSAGE = "push_limit_message"
+        private const val KEY_PUSH_LIMIT_BANNER_DISMISSED = "push_limit_banner_dismissed"
         private const val KEY_SLEEP_SCHEDULE_ENABLED = "sleep_schedule_enabled"
         private const val KEY_SLEEP_START_MINUTES = "sleep_start_minutes"
         private const val KEY_SLEEP_END_MINUTES = "sleep_end_minutes"

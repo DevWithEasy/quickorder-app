@@ -11,7 +11,7 @@ android {
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.orderflow.krmxvp"
+    applicationId = "com.iamrobiul.quickorder"
     minSdk = 24
     targetSdk = 36
     versionCode = 1
@@ -103,6 +103,11 @@ dependencies {
 
   // QR Code Scanner (ZXing Embedded)
   implementation(libs.zxing.android.embedded)
+
+  // Firebase Cloud Messaging (Push Notifications via BoM) & Periodic Fallback Health Check
+  implementation(platform(libs.firebase.bom))
+  implementation(libs.firebase.messaging)
+  implementation(libs.androidx.work.runtime.ktx)
 
   // Unused template dependencies (kept commented out for reference)
   // implementation(platform(libs.androidx.compose.bom))

@@ -306,6 +306,7 @@
                     tools:visibility="visible">
 
                     <ImageView
+                        android:id="@+id/ivCourierBadgeIcon"
                         android:layout_width="12dp"
                         android:layout_height="12dp"
                         android:contentDescription="@null"

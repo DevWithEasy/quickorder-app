@@ -4,16 +4,83 @@
         <item name="colorPrimary">@color/brand_primary</item>
         <item name="colorPrimaryDark">@color/brand_hero_start</item>
         <item name="colorOnPrimary">@color/white</item>
-        <item name="colorSecondary">@color/brand_secondary</item>
+        <item name="colorPrimaryContainer">@color/brand_primary_light</item>
+        <item name="colorOnPrimaryContainer">#064E3B</item>
+        <item name="colorSecondary">@color/brand_primary</item>
+        <item name="colorSecondaryContainer">#DFF5EC</item>
+        <item name="colorOnSecondaryContainer">#0B4F4A</item>
+        <item name="colorSurface">@color/surface_card</item>
+        <item name="colorSurfaceContainer">@color/surface_card</item>
+        <item name="colorSurfaceContainerLow">@color/surface_subtle</item>
+        <item name="colorOutlineVariant">#DCE5E2</item>
         <item name="android:windowBackground">@color/surface_background</item>
         <item name="android:statusBarColor">@color/brand_hero_start</item>
     </style>
 
     <style name="QuickOrder.BottomNavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
-        <item name="android:color">#E2F6EE</item>
+        <item name="android:color">#DFF5EC</item>
+        <item name="android:width">56dp</item>
+        <item name="android:height">30dp</item>
+    </style>
+
+    <style name="QuickOrder.BottomNavTextActive" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:textSize">11.5sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.01</item>
+    </style>
+
+    <style name="QuickOrder.BottomNavTextInactive" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:textSize">11sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0.01</item>
     </style>
 
     <style name="QuickOrder.BottomNavBar" parent="Widget.Material3.BottomNavigationView">
         <item name="itemActiveIndicatorStyle">@style/QuickOrder.BottomNavIndicator</item>
+        <item name="itemIconSize">22dp</item>
+        <item name="itemPaddingTop">9dp</item>
+        <item name="itemPaddingBottom">9dp</item>
+        <item name="itemRippleColor">#1A0F766E</item>
+        <item name="itemTextAppearanceActive">@style/QuickOrder.BottomNavTextActive</item>
+        <item name="itemTextAppearanceInactive">@style/QuickOrder.BottomNavTextInactive</item>
+        <item name="itemTextAppearanceActiveBoldEnabled">true</item>
+    </style>
+
+    <style name="QuickOrder.DrawerItemText" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0.01</item>
+    </style>
+
+    <style name="QuickOrder.DrawerSubheaderText" parent="TextAppearance.Material3.LabelSmall">
+        <item name="android:textSize">11sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.07</item>
+    </style>
+
+    <style name="QuickOrder.DrawerItemShape" parent="ShapeAppearance.Material3.Corner.Medium">
+        <item name="cornerSize">12dp</item>
+    </style>
+
+    <style name="QuickOrder.NavigationDrawer" parent="Widget.Material3.NavigationView">
+        <item name="itemShapeFillColor">@color/nav_drawer_item_bg_selector</item>
+        <item name="itemShapeAppearanceOverlay">@style/QuickOrder.DrawerItemShape</item>
+        <item name="itemShapeInsetStart">12dp</item>
+        <item name="itemShapeInsetEnd">12dp</item>
+        <item name="itemShapeInsetTop">3dp</item>
+        <item name="itemShapeInsetBottom">3dp</item>
+        <item name="itemHorizontalPadding">22dp</item>
+        <item name="itemVerticalPadding">11dp</item>
+        <item name="itemIconPadding">14dp</item>
+        <item name="itemIconSize">21dp</item>
+        <item name="itemTextAppearance">@style/QuickOrder.DrawerItemText</item>
+        <item name="itemTextAppearanceActiveBoldEnabled">true</item>
+        <item name="subheaderColor">#64748B</item>
+        <item name="subheaderTextAppearance">@style/QuickOrder.DrawerSubheaderText</item>
+        <item name="dividerInsetStart">20dp</item>
+        <item name="dividerInsetEnd">20dp</item>
     </style>
 </resources>

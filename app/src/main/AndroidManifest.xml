@@ -73,6 +73,14 @@
             android:theme="@style/Theme.OrderFlow"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- Manual Order Creation Screen (WhatsApp / Phone Orders) -->
+        <activity
+            android:name=".CreateOrderActivity"
+            android:exported="false"
+            android:label="@string/create_order_title"
+            android:theme="@style/Theme.OrderFlow"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- Alert & Notification Settings Screen -->
         <activity
             android:name=".NotificationSettingsActivity"
@@ -95,6 +103,13 @@
             android:theme="@style/Theme.OrderFlow"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- Connected Stores Management Screen -->
+        <activity
+            android:name=".StoresActivity"
+            android:exported="false"
+            android:label="@string/stores_title"
+            android:theme="@style/Theme.OrderFlow" />
+
         <!-- Full-Screen Incoming Order Alert Screen (Wakes up over lockscreen & shows over apps) -->
         <activity
             android:name=".FullscreenOrderAlertActivity"
@@ -113,6 +128,15 @@
             android:enabled="true"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <!-- Real-Time Firebase Cloud Messaging Service (FCM Push & Limit Fallback) -->
+        <service
+            android:name=".service.QuickOrderFirebaseMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
 
         <!-- Orientation override for ZXing QR Scanner CaptureActivity -->
         <activity

@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
@@ -16,6 +17,7 @@ import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.LinearLayout
+import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
@@ -24,6 +26,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.ImageViewCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -37,10 +40,16 @@ import com.example.model.Order
 import com.example.model.OrderItem
 import com.example.model.OrderItemsUpdateRequest
 import com.example.model.OrderUpdateRequest
+import com.example.model.PathaoArea
+import com.example.model.PathaoCity
+import com.example.model.PathaoStore
+import com.example.model.PathaoZone
+import com.example.model.SendPathaoRequest
 import com.example.model.SendSteadfastRequest
 import com.example.model.StoreProduct
 import com.example.network.ApiClient
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -86,6 +95,8 @@ class OrderDetailActivity : AppCompatActivity() {
     private val editableItems = mutableListOf<EditableItemDraft>()
     private var inferredShippingFee: Double = 0.0
     private var cachedPickerProducts: List<StoreProduct> = emptyList()
+    private var isSteadfastConfiguredForSite: Boolean = true
+    private var isPathaoConfiguredForSite: Boolean = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -107,11 +118,20 @@ class OrderDetailActivity : AppCompatActivity() {
         setupToolbar()
         populateOrderedItems(currentOrder.safeItems)
         populateEditFieldsAndStatusSpinner()
-        updateSteadfastSectionUi(
+        updateCourierSectionUi(
             consignmentId = currentOrder.safeConsignmentId,
-            trackingCode = currentOrder.safeTrackingCode
+            trackingCode = currentOrder.safeTrackingCode,
+            courierName = currentOrder.safeCourierName
         )
         setupActionListeners()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshCourierConfigFlagsFromPrefs()
+        if (currentOrder.safeConsignmentId.isEmpty()) {
+            refreshCourierConfigLive()
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -552,15 +572,48 @@ class OrderDetailActivity : AppCompatActivity() {
     }
 
     /**
-     * Toggles between the "Send to Steadfast Courier" button and the green Steadfast booked card.
+     * Toggles between the courier dispatch buttons (Steadfast & Pathao) and the booked card.
      */
-    private fun updateSteadfastSectionUi(consignmentId: String, trackingCode: String) {
+    private fun updateCourierSectionUi(
+        consignmentId: String,
+        trackingCode: String,
+        courierName: String
+    ) {
         val cleanConsignment = consignmentId.trim()
         val cleanTracking = trackingCode.trim()
+        val isPathao = courierName.trim().equals("pathao", ignoreCase = true)
 
         if (cleanConsignment.isNotEmpty()) {
             binding.cardSteadfastAction.visibility = View.GONE
             binding.cardSteadfastBooked.visibility = View.VISIBLE
+
+            val accentColor = ContextCompat.getColor(
+                this,
+                if (isPathao) R.color.pathao_red else R.color.steadfast_green
+            )
+            val bgColor = ContextCompat.getColor(
+                this,
+                if (isPathao) R.color.pathao_red_bg else R.color.steadfast_green_bg
+            )
+            val borderColor = ContextCompat.getColor(
+                this,
+                if (isPathao) R.color.pathao_red_border else R.color.steadfast_green_border
+            )
+
+            binding.cardSteadfastBooked.setCardBackgroundColor(bgColor)
+            binding.cardSteadfastBooked.strokeColor = borderColor
+            ImageViewCompat.setImageTintList(
+                binding.ivBookedCourierIcon,
+                ColorStateList.valueOf(accentColor)
+            )
+            binding.tvBookedCourierTitle.text = getString(
+                if (isPathao) R.string.pathao_booked_title else R.string.steadfast_booked_title
+            )
+            binding.tvBookedCourierTitle.setTextColor(accentColor)
+            binding.btnCopySteadfast.setTextColor(accentColor)
+            binding.btnCopySteadfast.iconTint = ColorStateList.valueOf(accentColor)
+            binding.btnCopySteadfast.strokeColor = ColorStateList.valueOf(accentColor)
+
             binding.tvConsignmentId.text = "Consignment ID: #$cleanConsignment"
             binding.tvTrackingCode.text = if (cleanTracking.isNotEmpty()) {
                 "Tracking Code: $cleanTracking"
@@ -570,6 +623,82 @@ class OrderDetailActivity : AppCompatActivity() {
         } else {
             binding.cardSteadfastAction.visibility = View.VISIBLE
             binding.cardSteadfastBooked.visibility = View.GONE
+            refreshCourierConfigFlagsFromPrefs()
+        }
+    }
+
+    private fun refreshCourierConfigFlagsFromPrefs() {
+        val site = prefsManager.getSiteByUrl(currentOrder.safeSiteUrl)
+        isSteadfastConfiguredForSite = site?.steadfastConfigured ?: true
+        isPathaoConfiguredForSite = site?.pathaoConfigured ?: true
+
+        val white = ContextCompat.getColor(this, R.color.white)
+        val disabledBg = Color.parseColor("#CBD5E1")
+        val disabledText = Color.parseColor("#475569")
+
+        if (isSteadfastConfiguredForSite) {
+            val activeBg = ContextCompat.getColor(this, R.color.steadfast_green)
+            binding.btnSendSteadfast.backgroundTintList = ColorStateList.valueOf(activeBg)
+            binding.btnSendSteadfast.setTextColor(white)
+            binding.btnSendSteadfast.iconTint = ColorStateList.valueOf(white)
+            binding.btnSendSteadfast.text = getString(R.string.btn_send_steadfast)
+            binding.btnSendSteadfast.isEnabled = true
+            binding.btnSendSteadfast.alpha = 1f
+        } else {
+            binding.btnSendSteadfast.backgroundTintList = ColorStateList.valueOf(disabledBg)
+            binding.btnSendSteadfast.setTextColor(disabledText)
+            binding.btnSendSteadfast.iconTint = ColorStateList.valueOf(disabledText)
+            binding.btnSendSteadfast.text = getString(R.string.btn_steadfast_not_configured)
+            binding.btnSendSteadfast.isEnabled = false
+            binding.btnSendSteadfast.alpha = 0.78f
+        }
+
+        if (isPathaoConfiguredForSite) {
+            val activeBg = ContextCompat.getColor(this, R.color.pathao_red)
+            binding.btnSendPathao.backgroundTintList = ColorStateList.valueOf(activeBg)
+            binding.btnSendPathao.setTextColor(white)
+            binding.btnSendPathao.iconTint = ColorStateList.valueOf(white)
+            binding.btnSendPathao.text = getString(R.string.btn_send_pathao)
+            binding.btnSendPathao.isEnabled = true
+            binding.btnSendPathao.alpha = 1f
+        } else {
+            binding.btnSendPathao.backgroundTintList = ColorStateList.valueOf(disabledBg)
+            binding.btnSendPathao.setTextColor(disabledText)
+            binding.btnSendPathao.iconTint = ColorStateList.valueOf(disabledText)
+            binding.btnSendPathao.text = getString(R.string.btn_pathao_not_configured)
+            binding.btnSendPathao.isEnabled = false
+            binding.btnSendPathao.alpha = 0.78f
+        }
+
+        binding.tvCourierConfigHint.visibility =
+            if (!isSteadfastConfiguredForSite || !isPathaoConfiguredForSite) View.VISIBLE else View.GONE
+    }
+
+    private fun refreshCourierConfigLive() {
+        val siteUrl = currentOrder.safeSiteUrl
+        if (siteUrl.isBlank()) return
+        lifecycleScope.launch {
+            try {
+                val apiService = ApiClient.getService(this@OrderDetailActivity, siteUrl)
+                val response = withContext(Dispatchers.IO) { apiService.getOrders() }
+                if (response.isSuccessful) {
+                    val body = response.body()
+                    if (body != null && body.success) {
+                        prefsManager.updateSiteMetadata(
+                            siteUrl = siteUrl,
+                            shopName = body.siteName,
+                            latestOrderId = body.latestOrderId,
+                            statuses = body.availableStatuses,
+                            steadfastConfigured = body.steadfastConfigured,
+                            pathaoConfigured = body.pathaoConfigured
+                        )
+                        if (!isFinishing && !isDestroyed) {
+                            refreshCourierConfigFlagsFromPrefs()
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+            }
         }
     }
 
@@ -626,11 +755,17 @@ class OrderDetailActivity : AppCompatActivity() {
             sendOrderToSteadfast()
         }
 
-        // 6. Copy Steadfast Consignment & Tracking Code
+        // 5B. Send via Pathao Courier (Bottom Sheet with City, Zone, Area & Store)
+        binding.btnSendPathao.setOnClickListener {
+            openSendPathaoSheet()
+        }
+
+        // 6. Copy Courier Consignment & Tracking Code
         binding.btnCopySteadfast.setOnClickListener {
+            val courierLabel = if (currentOrder.isPathaoBooked) "Pathao Courier" else "Steadfast Courier"
             val textToCopy = "${binding.tvConsignmentId.text}\n${binding.tvTrackingCode.text}"
-            copyToClipboard("Steadfast Courier Info", textToCopy)
-            Toast.makeText(this, "Steadfast tracking info copied!", Toast.LENGTH_SHORT).show()
+            copyToClipboard("$courierLabel Info", textToCopy)
+            Toast.makeText(this, "$courierLabel tracking info copied!", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -1076,11 +1211,13 @@ class OrderDetailActivity : AppCompatActivity() {
                     if (body != null && body.success && consignmentId.isNotEmpty()) {
                         currentOrder = currentOrder.copy(
                             consignmentId = consignmentId,
-                            trackingCode = trackingCode
+                            trackingCode = trackingCode,
+                            courierName = body.courierName?.ifBlank { "steadfast" } ?: "steadfast"
                         )
-                        updateSteadfastSectionUi(
+                        updateCourierSectionUi(
                             consignmentId = consignmentId,
-                            trackingCode = trackingCode
+                            trackingCode = trackingCode,
+                            courierName = currentOrder.safeCourierName
                         )
                         val successMsg = body.message?.takeIf { it.isNotBlank() }
                             ?: "Steadfast Booking Successful!"
@@ -1109,6 +1246,524 @@ class OrderDetailActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Opens the Pathao Courier BottomSheetDialog to pick City, Zone, optional Area, Weight, COD, and book.
+     */
+    private fun openSendPathaoSheet() {
+        val sheetDialog = BottomSheetDialog(this)
+        val sheetView = layoutInflater.inflate(R.layout.dialog_send_pathao, null)
+        sheetDialog.setContentView(sheetView)
+
+        val tvRecipientSummary = sheetView.findViewById<TextView>(R.id.tvPathaoRecipientSummary)
+        val btnClose = sheetView.findViewById<ImageButton>(R.id.btnClosePathaoSheet)
+        val layoutLoading = sheetView.findViewById<View>(R.id.layoutPathaoLoading)
+        val tvLoadingLabel = sheetView.findViewById<TextView>(R.id.tvPathaoLoadingLabel)
+        val tvError = sheetView.findViewById<TextView>(R.id.tvPathaoError)
+
+        val layoutStoreContainer = sheetView.findViewById<View>(R.id.layoutPathaoStoreContainer)
+        val btnSelectStore = sheetView.findViewById<View>(R.id.btnSelectPathaoStore)
+        val tvSelectedStore = sheetView.findViewById<TextView>(R.id.tvSelectedPathaoStore)
+
+        val btnSelectCity = sheetView.findViewById<View>(R.id.btnSelectPathaoCity)
+        val tvSelectedCity = sheetView.findViewById<TextView>(R.id.tvSelectedPathaoCity)
+
+        val btnSelectZone = sheetView.findViewById<View>(R.id.btnSelectPathaoZone)
+        val tvSelectedZone = sheetView.findViewById<TextView>(R.id.tvSelectedPathaoZone)
+
+        val btnSelectArea = sheetView.findViewById<View>(R.id.btnSelectPathaoArea)
+        val tvSelectedArea = sheetView.findViewById<TextView>(R.id.tvSelectedPathaoArea)
+
+        val etWeight = sheetView.findViewById<EditText>(R.id.etPathaoWeight)
+        val etCodAmount = sheetView.findViewById<EditText>(R.id.etPathaoCodAmount)
+        val btnNormalDelivery = sheetView.findViewById<MaterialButton>(R.id.btnPathaoNormalDelivery)
+        val btnOnDemandDelivery = sheetView.findViewById<MaterialButton>(R.id.btnPathaoOnDemandDelivery)
+        val etNote = sheetView.findViewById<EditText>(R.id.etPathaoNote)
+        val btnConfirm = sheetView.findViewById<MaterialButton>(R.id.btnConfirmSendPathao)
+
+        val customerName = binding.etCustomerName.text?.toString().orEmpty().trim()
+            .ifEmpty { currentOrder.safeCustomerName }
+        val phone = binding.etPhone.text?.toString().orEmpty().trim()
+            .ifEmpty { currentOrder.safePhone }
+        val address = binding.etAddress.text?.toString().orEmpty().trim()
+            .ifEmpty { currentOrder.safeAddress }
+        val totalText = binding.etTotal.text?.toString().orEmpty().trim()
+            .ifEmpty { currentOrder.safeTotal }
+        val noteText = binding.etNote.text?.toString().orEmpty().trim()
+            .ifEmpty { currentOrder.safeNote }
+
+        tvRecipientSummary.text = listOf(customerName, phone, address)
+            .filter { it.isNotBlank() }
+            .joinToString(" • ")
+
+        val parsedCod = OrderAnalyticsCalculator.parseOrderAmount(totalText)
+        etCodAmount.setText(formatCleanDecimal(parsedCod))
+        etNote.setText(noteText)
+
+        var storesList: List<PathaoStore> = emptyList()
+        var citiesList: List<PathaoCity> = emptyList()
+        var zonesList: List<PathaoZone> = emptyList()
+        var areasList: List<PathaoArea> = emptyList()
+
+        var selectedStore: PathaoStore? = null
+        var selectedCity: PathaoCity? = null
+        var selectedZone: PathaoZone? = null
+        var selectedArea: PathaoArea? = null
+        var selectedDeliveryType = 48
+        var isSubmitting = false
+
+        fun updateDeliveryTypeButtons() {
+            val activeBg = ContextCompat.getColor(this, R.color.pathao_red_bg)
+            val activeStroke = ContextCompat.getColor(this, R.color.pathao_red)
+            val activeText = ContextCompat.getColor(this, R.color.pathao_red_dark)
+            val inactiveBg = Color.TRANSPARENT
+            val inactiveStroke = ContextCompat.getColor(this, R.color.divider_color)
+            val inactiveText = ContextCompat.getColor(this, R.color.text_secondary)
+
+            if (selectedDeliveryType == 48) {
+                btnNormalDelivery.setBackgroundColor(activeBg)
+                btnNormalDelivery.strokeColor = ColorStateList.valueOf(activeStroke)
+                btnNormalDelivery.setTextColor(activeText)
+                btnOnDemandDelivery.setBackgroundColor(inactiveBg)
+                btnOnDemandDelivery.strokeColor = ColorStateList.valueOf(inactiveStroke)
+                btnOnDemandDelivery.setTextColor(inactiveText)
+            } else {
+                btnOnDemandDelivery.setBackgroundColor(activeBg)
+                btnOnDemandDelivery.strokeColor = ColorStateList.valueOf(activeStroke)
+                btnOnDemandDelivery.setTextColor(activeText)
+                btnNormalDelivery.setBackgroundColor(inactiveBg)
+                btnNormalDelivery.strokeColor = ColorStateList.valueOf(inactiveStroke)
+                btnNormalDelivery.setTextColor(inactiveText)
+            }
+        }
+
+        updateDeliveryTypeButtons()
+        btnNormalDelivery.setOnClickListener {
+            selectedDeliveryType = 48
+            updateDeliveryTypeButtons()
+        }
+        btnOnDemandDelivery.setOnClickListener {
+            selectedDeliveryType = 12
+            updateDeliveryTypeButtons()
+        }
+
+        fun setSheetLoading(loading: Boolean, message: String = "") {
+            layoutLoading.visibility = if (loading) View.VISIBLE else View.GONE
+            if (message.isNotEmpty()) tvLoadingLabel.text = message
+            btnConfirm.isEnabled = !loading && !isSubmitting && selectedCity != null && selectedZone != null
+        }
+
+        fun showSheetError(msg: String?) {
+            if (msg.isNullOrBlank()) {
+                tvError.visibility = View.GONE
+            } else {
+                tvError.text = msg
+                tvError.visibility = View.VISIBLE
+            }
+        }
+
+        fun updateLocationLabels() {
+            if (selectedStore != null) {
+                tvSelectedStore.text = selectedStore?.safeName
+            }
+            if (selectedCity != null) {
+                tvSelectedCity.text = selectedCity?.safeName
+                tvSelectedCity.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+            } else {
+                tvSelectedCity.text = "Select City (Tap to search)"
+                tvSelectedCity.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
+            }
+
+            if (selectedZone != null) {
+                tvSelectedZone.text = selectedZone?.safeName
+                tvSelectedZone.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+            } else {
+                tvSelectedZone.text = if (selectedCity != null) "Select Zone (Tap to search)" else "Select City first"
+                tvSelectedZone.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
+            }
+
+            if (selectedArea != null) {
+                tvSelectedArea.text = selectedArea?.safeName
+                tvSelectedArea.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+            } else {
+                tvSelectedArea.text = if (selectedZone != null) "Optional — tap to select area" else "Optional — select zone first"
+                tvSelectedArea.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
+            }
+
+            btnConfirm.isEnabled = !isSubmitting && selectedCity != null && selectedZone != null
+        }
+
+        fun loadAreasForZone(zoneId: Int) {
+            selectedArea = null
+            areasList = emptyList()
+            updateLocationLabels()
+            setSheetLoading(true, "Loading Pathao areas…")
+            lifecycleScope.launch {
+                try {
+                    val apiService = ApiClient.getService(this@OrderDetailActivity, currentOrder.safeSiteUrl)
+                    val resp = withContext(Dispatchers.IO) { apiService.getPathaoAreas(zoneId) }
+                    if (resp.isSuccessful && resp.body()?.success == true) {
+                        areasList = resp.body()?.areas.orEmpty()
+                        val addrLower = address.lowercase(Locale.ROOT)
+                        val matchedArea = areasList
+                            .filter { it.safeName.length >= 3 }
+                            .sortedByDescending { it.safeName.length }
+                            .firstOrNull { addrLower.contains(it.safeName.lowercase(Locale.ROOT)) }
+                        if (matchedArea != null) {
+                            selectedArea = matchedArea
+                        }
+                    }
+                } catch (_: Exception) {
+                    // Area is optional; ignore transient fetch failure
+                } finally {
+                    setSheetLoading(false)
+                    updateLocationLabels()
+                }
+            }
+        }
+
+        fun loadZonesForCity(cityId: Int) {
+            selectedZone = null
+            selectedArea = null
+            zonesList = emptyList()
+            areasList = emptyList()
+            updateLocationLabels()
+            showSheetError(null)
+            setSheetLoading(true, "Loading Pathao zones…")
+            lifecycleScope.launch {
+                try {
+                    val apiService = ApiClient.getService(this@OrderDetailActivity, currentOrder.safeSiteUrl)
+                    val resp = withContext(Dispatchers.IO) { apiService.getPathaoZones(cityId) }
+                    if (resp.isSuccessful && resp.body()?.success == true) {
+                        zonesList = resp.body()?.zones.orEmpty()
+                        val addrLower = address.lowercase(Locale.ROOT)
+                        val matchedZone = zonesList
+                            .filter { it.safeName.length >= 3 }
+                            .sortedByDescending { it.safeName.length }
+                            .firstOrNull { addrLower.contains(it.safeName.lowercase(Locale.ROOT)) }
+                        if (matchedZone != null) {
+                            selectedZone = matchedZone
+                            updateLocationLabels()
+                            loadAreasForZone(matchedZone.zoneId)
+                            return@launch
+                        }
+                    } else {
+                        showSheetError(resp.body()?.message ?: "Could not load zones for this city.")
+                    }
+                } catch (e: Exception) {
+                    showSheetError("Error loading zones: ${e.localizedMessage ?: "Network error"}")
+                } finally {
+                    setSheetLoading(false)
+                    updateLocationLabels()
+                }
+            }
+        }
+
+        fun loadInitialPathaoData() {
+            showSheetError(null)
+            setSheetLoading(true, getString(R.string.pathao_loading_locations))
+            lifecycleScope.launch {
+                try {
+                    val apiService = ApiClient.getService(this@OrderDetailActivity, currentOrder.safeSiteUrl)
+                    val resp = withContext(Dispatchers.IO) { apiService.getPathaoCities() }
+                    if (resp.isSuccessful) {
+                        val body = resp.body()
+                        if (body != null && body.success) {
+                            storesList = body.stores.orEmpty()
+                            citiesList = body.cities.orEmpty()
+
+                            if (storesList.isNotEmpty()) {
+                                layoutStoreContainer.visibility = View.VISIBLE
+                                selectedStore = storesList.firstOrNull {
+                                    it.storeId == body.defaultStoreId || it.isDefaultStore
+                                } ?: storesList.first()
+                            } else {
+                                layoutStoreContainer.visibility = View.GONE
+                            }
+
+                            val addrLower = address.lowercase(Locale.ROOT)
+                            val matchedCity = citiesList
+                                .filter { it.safeName.length >= 3 }
+                                .sortedByDescending { it.safeName.length }
+                                .firstOrNull { addrLower.contains(it.safeName.lowercase(Locale.ROOT)) }
+                            if (matchedCity != null) {
+                                selectedCity = matchedCity
+                                updateLocationLabels()
+                                loadZonesForCity(matchedCity.cityId)
+                                return@launch
+                            }
+                        } else {
+                            showSheetError(
+                                body?.message
+                                    ?: "Could not load Pathao cities. Check Pathao API credentials in WordPress."
+                            )
+                        }
+                    } else if (resp.code() == 404) {
+                        showSheetError("WordPress plugin update needed: /order-app/v1/pathao-cities not found (404).")
+                    } else {
+                        showSheetError("HTTP ${resp.code()}: Could not fetch Pathao cities.")
+                    }
+                } catch (e: Exception) {
+                    showSheetError("Error loading Pathao data: ${e.localizedMessage ?: "Network error"}")
+                } finally {
+                    setSheetLoading(false)
+                    updateLocationLabels()
+                }
+            }
+        }
+
+        btnSelectStore.setOnClickListener {
+            if (storesList.isEmpty()) return@setOnClickListener
+            showSearchableOptionDialog(
+                title = "Select Pickup Store",
+                items = storesList,
+                labelProvider = { store ->
+                    if (store.storeAddress.isNullOrBlank()) store.safeName
+                    else "${store.safeName} (${store.storeAddress})"
+                },
+                onSelected = { chosen ->
+                    selectedStore = chosen
+                    updateLocationLabels()
+                }
+            )
+        }
+
+        btnSelectCity.setOnClickListener {
+            if (citiesList.isEmpty()) {
+                loadInitialPathaoData()
+                return@setOnClickListener
+            }
+            showSearchableOptionDialog(
+                title = "Select Pathao City",
+                items = citiesList,
+                labelProvider = { it.safeName },
+                onSelected = { chosen ->
+                    if (selectedCity?.cityId != chosen.cityId) {
+                        selectedCity = chosen
+                        loadZonesForCity(chosen.cityId)
+                    }
+                }
+            )
+        }
+
+        btnSelectZone.setOnClickListener {
+            val city = selectedCity
+            if (city == null) {
+                Toast.makeText(this, "Please select a City first.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            if (zonesList.isEmpty()) {
+                loadZonesForCity(city.cityId)
+                return@setOnClickListener
+            }
+            showSearchableOptionDialog(
+                title = "Select Zone in ${city.safeName}",
+                items = zonesList,
+                labelProvider = { it.safeName },
+                onSelected = { chosen ->
+                    if (selectedZone?.zoneId != chosen.zoneId) {
+                        selectedZone = chosen
+                        loadAreasForZone(chosen.zoneId)
+                    }
+                }
+            )
+        }
+
+        btnSelectArea.setOnClickListener {
+            val zone = selectedZone
+            if (zone == null) {
+                Toast.makeText(this, "Please select a Zone first.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            if (areasList.isEmpty()) {
+                Toast.makeText(this, "No sub-areas listed for ${zone.safeName}. You can book without Area.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            showSearchableOptionDialog(
+                title = "Select Area in ${zone.safeName}",
+                items = areasList,
+                labelProvider = { it.safeName },
+                allowClearLabel = "Skip / Any Area",
+                onClear = {
+                    selectedArea = null
+                    updateLocationLabels()
+                },
+                onSelected = { chosen ->
+                    selectedArea = chosen
+                    updateLocationLabels()
+                }
+            )
+        }
+
+        btnClose.setOnClickListener {
+            if (!isSubmitting) sheetDialog.dismiss()
+        }
+
+        btnConfirm.setOnClickListener {
+            val city = selectedCity
+            val zone = selectedZone
+            if (city == null || zone == null) {
+                Toast.makeText(this, "Please select both City and Zone.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val weight = etWeight.text?.toString()?.trim()?.toDoubleOrNull()?.coerceAtLeast(0.1) ?: 0.5
+            val codAmount = etCodAmount.text?.toString()?.trim()?.toDoubleOrNull()?.coerceAtLeast(0.0)
+            val specialInstruction = etNote.text?.toString().orEmpty().trim()
+
+            isSubmitting = true
+            btnConfirm.text = "Booking Pathao…"
+            showSheetError(null)
+            setSheetLoading(true, "Creating Pathao parcel…")
+
+            lifecycleScope.launch {
+                try {
+                    val apiService = ApiClient.getService(this@OrderDetailActivity, currentOrder.safeSiteUrl)
+                    val request = SendPathaoRequest(
+                        orderId = currentOrder.id,
+                        cityId = city.cityId,
+                        zoneId = zone.zoneId,
+                        areaId = selectedArea?.areaId ?: 0,
+                        storeId = selectedStore?.storeId ?: 0,
+                        itemWeight = weight,
+                        deliveryType = selectedDeliveryType,
+                        itemType = 2,
+                        amountToCollect = codAmount,
+                        specialInstruction = specialInstruction
+                    )
+                    val response = withContext(Dispatchers.IO) { apiService.sendToPathao(request) }
+                    if (response.isSuccessful) {
+                        val body = response.body()
+                        val consignmentId = body?.consignmentId?.trim().orEmpty()
+                        val trackingCode = body?.trackingCode?.trim().orEmpty().ifEmpty { consignmentId }
+                        if (body != null && body.success && consignmentId.isNotEmpty()) {
+                            currentOrder = currentOrder.copy(
+                                consignmentId = consignmentId,
+                                trackingCode = trackingCode,
+                                courierName = body.courierName?.ifBlank { "pathao" } ?: "pathao"
+                            )
+                            updateCourierSectionUi(
+                                consignmentId = consignmentId,
+                                trackingCode = trackingCode,
+                                courierName = "pathao"
+                            )
+                            val feePart = body.deliveryFee?.let {
+                                " • Fee: ${OrderAnalyticsCalculator.formatTaka(it)}"
+                            }.orEmpty()
+                            val msg = (body.message?.takeIf { it.isNotBlank() } ?: "Pathao Booking Successful!") + feePart
+                            Toast.makeText(this@OrderDetailActivity, msg, Toast.LENGTH_LONG).show()
+                            sheetDialog.dismiss()
+                        } else {
+                            showSheetError(
+                                body?.message?.takeIf { it.isNotBlank() }
+                                    ?: "Pathao booking failed. Please verify address & Pathao credentials."
+                            )
+                        }
+                    } else {
+                        showSheetError("HTTP ${response.code()}: Pathao booking request failed.")
+                    }
+                } catch (e: Exception) {
+                    showSheetError("Error booking Pathao: ${e.localizedMessage ?: "Network failure"}")
+                } finally {
+                    isSubmitting = false
+                    btnConfirm.text = getString(R.string.pathao_confirm_book)
+                    setSheetLoading(false)
+                }
+            }
+        }
+
+        updateLocationLabels()
+        sheetDialog.show()
+        loadInitialPathaoData()
+    }
+
+    private fun <T> showSearchableOptionDialog(
+        title: String,
+        items: List<T>,
+        labelProvider: (T) -> String,
+        allowClearLabel: String? = null,
+        onClear: (() -> Unit)? = null,
+        onSelected: (T) -> Unit
+    ) {
+        val density = resources.displayMetrics.density
+        val pad = (16 * density).toInt()
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, (8 * density).toInt(), pad, 0)
+        }
+
+        val etSearch = EditText(this).apply {
+            hint = "Search…"
+            setSingleLine(true)
+            setPadding((12 * density).toInt(), (10 * density).toInt(), (12 * density).toInt(), (10 * density).toInt())
+            setBackgroundResource(R.drawable.bg_search_box)
+        }
+        container.addView(etSearch)
+
+        val listView = ListView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                (320 * density).toInt()
+            ).apply {
+                topMargin = (8 * density).toInt()
+            }
+        }
+        container.addView(listView)
+
+        val filtered = mutableListOf<T>()
+        filtered.addAll(items)
+        val displayLabels = mutableListOf<String>()
+
+        fun rebuildLabels(query: String) {
+            filtered.clear()
+            displayLabels.clear()
+            if (allowClearLabel != null && query.isBlank()) {
+                displayLabels.add(allowClearLabel)
+            }
+            val q = query.trim().lowercase(Locale.ROOT)
+            items.forEach { item ->
+                val label = labelProvider(item)
+                if (q.isEmpty() || label.lowercase(Locale.ROOT).contains(q)) {
+                    filtered.add(item)
+                    displayLabels.add(label)
+                }
+            }
+        }
+
+        rebuildLabels("")
+        val listAdapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, displayLabels)
+        listView.adapter = listAdapter
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(title)
+            .setView(container)
+            .setNegativeButton(R.string.action_cancel, null)
+            .create()
+
+        var showingClearRow = allowClearLabel != null
+        etSearch.doAfterTextChanged { editable ->
+            val q = editable?.toString().orEmpty()
+            showingClearRow = allowClearLabel != null && q.isBlank()
+            rebuildLabels(q)
+            listAdapter.notifyDataSetChanged()
+        }
+
+        listView.setOnItemClickListener { _, _, position, _ ->
+            if (showingClearRow && position == 0) {
+                onClear?.invoke()
+                dialog.dismiss()
+                return@setOnItemClickListener
+            }
+            val itemIndex = if (showingClearRow) position - 1 else position
+            val chosen = filtered.getOrNull(itemIndex)
+            if (chosen != null) {
+                onSelected(chosen)
+                dialog.dismiss()
+            }
+        }
+
+        dialog.show()
+    }
+
     private fun setSavingOrderState(isSaving: Boolean) {
         binding.layoutSavingOrder.visibility = if (isSaving) View.VISIBLE else View.GONE
         binding.btnSaveChanges.isEnabled = !isSaving
@@ -1122,6 +1777,7 @@ class OrderDetailActivity : AppCompatActivity() {
 
     private fun setSendingSteadfastState(isSending: Boolean) {
         binding.layoutSendingSteadfast.visibility = if (isSending) View.VISIBLE else View.GONE
-        binding.btnSendSteadfast.isEnabled = !isSending
+        binding.btnSendSteadfast.isEnabled = !isSending && isSteadfastConfiguredForSite
+        binding.btnSendPathao.isEnabled = !isSending && isPathaoConfiguredForSite
     }
 }

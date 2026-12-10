@@ -5,6 +5,8 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Build
+import android.text.SpannableString
+import android.text.style.ForegroundColorSpan
 import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
@@ -13,6 +15,8 @@ import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.GravityCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.ImageViewCompat
 import androidx.drawerlayout.widget.DrawerLayout
 import com.example.AnalyticsActivity
@@ -21,8 +25,11 @@ import com.example.MainActivity
 import com.example.NotificationSettingsActivity
 import com.example.ProductsActivity
 import com.example.R
+import com.example.StoresActivity
 import com.example.data.PrefsManager
+import com.example.service.OrderAlertDispatcher
 import com.example.service.OrderMonitorService
+import com.example.service.PushTokenManager
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.navigation.NavigationView
 
@@ -52,7 +59,19 @@ object AppNavShell {
         onRefreshRequested: (() -> Unit)? = null,
         onMonitorToggled: (() -> Unit)? = null
     ) {
+        applyDrawerHeaderInsets(activity, navigationView)
+
+        navigationView.getHeaderView(0)
+            ?.findViewById<View>(R.id.pillDrawerMonitorStatus)
+            ?.setOnClickListener {
+                drawerLayout.closeDrawer(GravityCompat.START)
+                activity.startActivity(
+                    Intent(activity, NotificationSettingsActivity::class.java)
+                )
+            }
+
         menuButton.setOnClickListener {
+            applyDrawerHeaderInsets(activity, navigationView)
             refreshDrawerState(navigationView, prefsManager, activeTab)
             drawerLayout.openDrawer(GravityCompat.START)
         }
@@ -71,7 +90,7 @@ object AppNavShell {
                 return@setOnItemSelectedListener true
             }
             navigateToTab(activity, targetTab, activeSiteFilterProvider())
-            true
+            false
         }
         bottomNav.setOnItemReselectedListener {
             // Already on this tab; no re-launch needed
@@ -115,18 +134,20 @@ object AppNavShell {
                 R.id.drawer_toggle_monitor -> {
                     val nextState = !prefsManager.backgroundMonitorEnabled
                     prefsManager.backgroundMonitorEnabled = nextState
+                    PushTokenManager.syncPeriodicHealthCheckSchedule(activity)
                     if (nextState) {
+                        OrderAlertDispatcher.cancelPushLimitNotification(activity)
                         OrderMonitorService.startService(activity)
                         Toast.makeText(
                             activity,
-                            "Background order check resumed",
+                            "Local Background Check turned ON",
                             Toast.LENGTH_SHORT
                         ).show()
                     } else {
                         OrderMonitorService.stopService(activity)
                         Toast.makeText(
                             activity,
-                            "Background order check turned OFF",
+                            "Local Background Check turned OFF",
                             Toast.LENGTH_SHORT
                         ).show()
                     }
@@ -174,6 +195,16 @@ object AppNavShell {
         )
     }
 
+    fun syncOnResume(
+        bottomNav: BottomNavigationView,
+        navigationView: NavigationView,
+        prefsManager: PrefsManager,
+        activeTab: TopLevelTab
+    ) {
+        bottomNav.menu.findItem(activeTab.bottomMenuId)?.isChecked = true
+        refreshDrawerState(navigationView, prefsManager, activeTab)
+    }
+
     fun refreshDrawerState(
         navigationView: NavigationView,
         prefsManager: PrefsManager,
@@ -186,6 +217,20 @@ object AppNavShell {
         toggleItem?.setTitle(
             if (monitorOn) R.string.action_pause_monitor else R.string.action_resume_monitor
         )
+
+        val disconnectItem = navigationView.menu.findItem(R.id.drawer_disconnect_all)
+        if (disconnectItem != null) {
+            val label = navigationView.context.getString(R.string.menu_disconnect_qr)
+            val spannable = SpannableString(label).apply {
+                setSpan(
+                    ForegroundColorSpan(Color.parseColor("#DC2626")),
+                    0,
+                    length,
+                    0
+                )
+            }
+            disconnectItem.title = spannable
+        }
 
         val headerView = navigationView.getHeaderView(0) ?: return
         val sites = prefsManager.getConnectedSites()
@@ -200,10 +245,41 @@ object AppNavShell {
         } else {
             navigationView.context.getString(R.string.app_name)
         }
-        tvSubtitle?.text = "${sites.size} Website${if (sites.size == 1) "" else "s"} Connected • ${prefsManager.pollIntervalSeconds}s Poll"
-
+        val pushOn = prefsManager.pushNotificationsEnabled
+        val limitHit = prefsManager.pushLimitReached
         val isSleepingNow = monitorOn && prefsManager.isInSleepWindow()
+
+        tvSubtitle?.text = if (!monitorOn && pushOn) {
+            "${sites.size} Website${if (sites.size == 1) "" else "s"} Connected • Push Alerts"
+        } else {
+            "${sites.size} Website${if (sites.size == 1) "" else "s"} Connected • ${prefsManager.pollIntervalSeconds}s Poll"
+        }
+
         when {
+            !monitorOn && limitHit -> {
+                pillMonitor?.setBackgroundResource(R.drawable.bg_paused_pill)
+                ivMonitorIcon?.setImageResource(R.drawable.ic_bell_ring)
+                ivMonitorIcon?.let {
+                    ImageViewCompat.setImageTintList(
+                        it,
+                        ColorStateList.valueOf(Color.parseColor("#FDE68A"))
+                    )
+                }
+                tvMonitorText?.setTextColor(Color.parseColor("#FEF3C7"))
+                tvMonitorText?.text = "Push Limit • Enable Check"
+            }
+            !monitorOn && pushOn -> {
+                pillMonitor?.setBackgroundResource(R.drawable.bg_live_pill)
+                ivMonitorIcon?.setImageResource(R.drawable.ic_bell_ring)
+                ivMonitorIcon?.let {
+                    ImageViewCompat.setImageTintList(
+                        it,
+                        ColorStateList.valueOf(Color.parseColor("#A7F3D0"))
+                    )
+                }
+                tvMonitorText?.setTextColor(Color.parseColor("#EAFBF4"))
+                tvMonitorText?.text = "Push Alerts Active • Local OFF"
+            }
             !monitorOn -> {
                 pillMonitor?.setBackgroundResource(R.drawable.bg_paused_pill)
                 ivMonitorIcon?.setImageResource(R.drawable.ic_sleep_moon)
@@ -247,16 +323,7 @@ object AppNavShell {
             TopLevelTab.ORDERS -> MainActivity::class.java
             TopLevelTab.ANALYTICS -> AnalyticsActivity::class.java
             TopLevelTab.PRODUCTS -> ProductsActivity::class.java
-            TopLevelTab.STORES -> {
-                runCatching { Class.forName("com.example.StoresActivity") }.getOrNull() ?: run {
-                    Toast.makeText(
-                        activity,
-                        "Stores screen will be ready in Step 3.",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    return
-                }
-            }
+            TopLevelTab.STORES -> StoresActivity::class.java
         }
 
         val intent = Intent(activity, targetClass).apply {
@@ -283,8 +350,10 @@ object AppNavShell {
             .setTitle(R.string.dialog_disconnect_title)
             .setMessage(R.string.dialog_disconnect_message)
             .setPositiveButton(R.string.action_disconnect_confirm) { _, _ ->
+                PushTokenManager.unregisterFromSitesAsync(activity, prefsManager.getConnectedSites())
                 OrderMonitorService.stopService(activity)
                 prefsManager.clearConnection()
+                PushTokenManager.syncPeriodicHealthCheckSchedule(activity)
                 val intent = Intent(activity, LoginActivity::class.java).apply {
                     putExtra(LoginActivity.EXTRA_ADD_ANOTHER_SITE, false)
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
@@ -306,6 +375,46 @@ object AppNavShell {
             )
         } else {
             activity.overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+        }
+    }
+
+    private fun applyDrawerHeaderInsets(
+        activity: AppCompatActivity,
+        navigationView: NavigationView
+    ) {
+        val headerRoot = navigationView.getHeaderView(0)
+            ?.findViewById<View>(R.id.drawerHeaderRoot)
+            ?: return
+
+        val baseTop = (headerRoot.getTag(R.id.drawerHeaderRoot) as? Int)
+            ?: headerRoot.paddingTop.also { headerRoot.setTag(R.id.drawerHeaderRoot, it) }
+
+        val applyTop = { topInset: Int ->
+            val targetTop = baseTop + topInset
+            if (headerRoot.paddingTop != targetTop) {
+                headerRoot.setPadding(
+                    headerRoot.paddingLeft,
+                    targetTop,
+                    headerRoot.paddingRight,
+                    headerRoot.paddingBottom
+                )
+            }
+        }
+
+        val currentTopInset = ViewCompat.getRootWindowInsets(activity.window.decorView)
+            ?.getInsets(WindowInsetsCompat.Type.statusBars())
+            ?.top ?: 0
+        if (currentTopInset > 0) {
+            applyTop(currentTopInset)
+        }
+
+        ViewCompat.setOnApplyWindowInsetsListener(headerRoot) { _, insets ->
+            val topInset = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+            val fallbackTop = ViewCompat.getRootWindowInsets(activity.window.decorView)
+                ?.getInsets(WindowInsetsCompat.Type.statusBars())
+                ?.top ?: 0
+            applyTop(maxOf(topInset, fallbackTop))
+            insets
         }
     }
 }

@@ -23,6 +23,7 @@ data class PeriodMetrics(
     val validSales: Double,
     val avgOrderValue: Double,
     val steadfastBookedCount: Int,
+    val pathaoBookedCount: Int = 0,
     val processingCount: Int,
     val completedCount: Int,
     val onHoldCount: Int,
@@ -227,6 +228,7 @@ object OrderAnalyticsCalculator {
         var cancelledOrders = 0
         var validSales = 0.0
         var steadfastBookedCount = 0
+        var pathaoBookedCount = 0
 
         var processingCount = 0
         var completedCount = 0
@@ -243,7 +245,9 @@ object OrderAnalyticsCalculator {
             val status = order.safeStatus.lowercase(Locale.ROOT)
             val amount = parseOrderAmount(order.safeTotal)
 
-            if (order.hasSteadfastBooking) {
+            if (order.isPathaoBooked) {
+                pathaoBookedCount++
+            } else if (order.isSteadfastBooked) {
                 steadfastBookedCount++
             }
 
@@ -283,6 +287,7 @@ object OrderAnalyticsCalculator {
             validSales = validSales,
             avgOrderValue = avgOrderValue,
             steadfastBookedCount = steadfastBookedCount,
+            pathaoBookedCount = pathaoBookedCount,
             processingCount = processingCount,
             completedCount = completedCount,
             onHoldCount = onHoldCount,
