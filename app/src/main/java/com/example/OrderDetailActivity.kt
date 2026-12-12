@@ -1049,9 +1049,23 @@ class OrderDetailActivity : AppCompatActivity() {
             "${it.safeName} (${it.qty}টি)"
         }.ifEmpty { "অর্ডারকৃত পণ্য" }
 
+        val selectedStatusLabel = try {
+            val spinnerPos = binding.spinnerStatus.selectedItemPosition
+            if (spinnerPos in statusLabels.indices) {
+                statusLabels[spinnerPos]
+            } else {
+                currentOrder.safeStatus.replace('-', ' ').replaceFirstChar {
+                    if (it.isLowerCase()) it.titlecase(Locale.ROOT) else it.toString()
+                }
+            }
+        } catch (_: Exception) {
+            currentOrder.safeStatus
+        }
+
         val bengaliMessage = buildString {
             append("আসসালামু আলাইকুম $customerName,\n")
-            append("$shopName থেকে আপনার অর্ডার #${currentOrder.id} কনফার্ম করার জন্য মেসেজ দেওয়া হয়েছে।\n\n")
+            append("$shopName থেকে আপনার অর্ডার #${currentOrder.id}-এর আপডেট:\n\n")
+            append("📌 স্ট্যাটাস: $selectedStatusLabel\n")
             append("🛍️ পণ্য: $itemsText\n")
             append("💰 মোট বিল: $total টাকা\n")
             append("📍 ঠিকানা: $address\n\n")

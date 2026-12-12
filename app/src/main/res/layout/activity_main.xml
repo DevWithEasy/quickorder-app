@@ -60,11 +60,18 @@
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
-                        <ImageView
-                            android:layout_width="21dp"
-                            android:layout_height="21dp"
-                            android:contentDescription="@null"
-                            android:src="@drawable/ic_header_bag_brand" />
+                        <FrameLayout
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
+                            android:background="@drawable/bg_site_pill_white"
+                            android:padding="4dp">
+
+                            <ImageView
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_app_mark" />
+                        </FrameLayout>
 
                         <TextView
                             android:id="@+id/tvHeaderTitle"

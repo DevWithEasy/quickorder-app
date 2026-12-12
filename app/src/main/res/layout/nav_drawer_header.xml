@@ -19,16 +19,17 @@
         android:orientation="horizontal">
 
         <FrameLayout
-            android:layout_width="46dp"
-            android:layout_height="46dp"
-            android:background="@drawable/bg_login_logo_badge">
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/bg_site_pill_white"
+            android:padding="7dp">
 
             <ImageView
-                android:layout_width="23dp"
-                android:layout_height="23dp"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
                 android:layout_gravity="center"
                 android:contentDescription="@string/app_name"
-                android:src="@drawable/ic_login_bag_white" />
+                android:src="@drawable/ic_app_mark" />
         </FrameLayout>
 
         <LinearLayout
